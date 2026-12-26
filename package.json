@@ -1,0 +1,24 @@
+{
+  "name": "uzume",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/m-plus-1": "5.3.2",
+    "@picoruby/wasm-wasi": "4.0.5",
+    "@ruby/prism": "2.3.0",
+    "parse5": "7.3.0",
+    "playwright-core": "1.66.1",
+    "qrcode": "1.5.4",
+    "shiki": "3.22.0",
+    "tree-sitter-javascript": "0.25.0",
+    "uzume-prism-vm": "npm:@picoruby/wasm-wasi@4.1.0-debug",
+    "web-tree-sitter": "0.25.10"
+  },
+  "scripts": {
+    "test": "node test/diff.mjs && node test/browser.mjs && node test/live.mjs && node test/publish.mjs && node test/comments.mjs && node test/advanced.mjs && node test/authoring.mjs && node test/layouts.mjs && node test/design.mjs",
+    "live:dev": "node live/dev.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "4.20260730.0"
+  }
+}

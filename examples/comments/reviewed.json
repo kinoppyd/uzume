@@ -1,0 +1,6 @@
+[
+  {"slide_id":"loop","step_id":"first","offset_ms":700,"message":"この変数には何が入りますか？"},
+  {"slide_id":"loop","step_id":"first","offset_ms":2400,"message":"red と blue の順ですね"},
+  {"slide_id":"loop","step_id":"braces","offset_ms":1000,"message":"同じ式が移動した！"},
+  {"slide_id":"loop","step_id":"result","offset_ms":600,"message":"upcase で大文字に変わるんですね"}
+]

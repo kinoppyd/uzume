@@ -1,0 +1,33 @@
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body { margin:0; background:#101116; overflow:hidden; }
+#stage { position:absolute; top:50%; left:50%; translate:-50% -50%; overflow:hidden; transform-origin:center; }
+article { height:100%; }
+.layout { height:100%; display:flex; flex-direction:column; justify-content:center; }
+.block { min-width:0 }
+.pair { display:grid; grid-template-columns:1fr 1fr; }
+aside { min-width:0 }
+img { max-width:100%; max-height:700px; object-fit:contain }
+footer { position:absolute; bottom:50px; left:7%; right:7%; display:flex; justify-content:space-between; align-items:center; font:28px system-ui; }
+button { border:0; background:none; cursor:pointer; color:inherit; font-size:42px; padding:0 24px }
+button:disabled { opacity:.25; cursor:default }
+nav { display:flex; align-items:center }
+output { white-space:pre; font-variant-numeric:tabular-nums }
+#progress { position:fixed; bottom:0; left:0; height:4px; background:coral }
+#diagnostic { position:fixed; bottom:0; left:0; margin:0; padding:1em; background:#5e1321; color:white; white-space:pre-wrap; max-width:100%; }
+.layout > * { flex-shrink:0 }
+.heading { --min-size:48px }
+.code { --min-size:20px }
+@keyframes fade-in { from {opacity:0} to {opacity:1} }
+@keyframes fade-out { from {opacity:1} to {opacity:0} }
+@keyframes fade-up { from {opacity:0; transform:translateY(48px)} to {opacity:1; transform:none} }
+@keyframes zoom { from {opacity:0; transform:scale(.75)} to {opacity:1; transform:none} }
+@keyframes slide { from {transform:translateX(100%)} to {transform:none} }
+.layout { position:relative }
+span[data-unit] {display:inline-block; max-width:100%}
+span[data-unit=line] {white-space:pre-wrap; vertical-align:top}
+@keyframes wipe {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
+@keyframes focus-in {from {opacity:0;filter:blur(12px)} to {opacity:1;filter:blur(0)}}
+@keyframes pulse {0%,100% {transform:scale(1)} 45% {transform:scale(1.06);color:var(--accent)}}
+#stage > article[data-measuring] {display:block!important;position:absolute;inset:0;visibility:hidden;pointer-events:none}
+.block:not(.component) {min-height:var(--reserved-height,0)}

@@ -1,0 +1,77 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+unless defined?(Uzume::Native)
+  ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+  require "bundler/setup"
+end
+require "optparse"
+require_relative "../lib/uzume"
+
+command = ARGV.shift
+port = 3000
+action = ARGV.shift if command == "live"
+out = command == "live" ? "recordings" : "dist"
+comments = config = nil
+live = false
+format = ARGV.shift if command == "export"
+target = "presentation"
+base_url = nil
+check = false
+json = false
+options = OptionParser.new do |o|
+  o.banner = "uzume new DIR | preview | present [--live] | live (start|export|close) | build | export (png|pdf|ogp) | lint | layouts | assign-ids [deck.md]"
+  o.on("--live", "connect to current room") { live = true }
+  o.on("--comments FILE", "reviewed JSON for web") { |s| comments = s }
+  o.on("--config FILE", "room settings JSON") { |s| config = s }
+  o.on("--port N", Integer, "preview port") { |n| port = n }
+  o.on("-o DIR", "--output DIR", "build directory") { |s| out = s }
+  o.on("--target NAME", %w[presentation web]) { |s| target = s }
+  o.on("--base-url URL") { |s| base_url = s }
+  o.on("--check", "measure every step in Chrome") { check = true }
+  o.on("--json", "machine-readable diagnostics") { json = true }
+end
+
+begin
+  options.parse!
+  abort options.to_s if ARGV.size > 1
+  source = ARGV.first || "deck.md"
+  abort "--comments は build --target web 専用です" if comments && !(command == "build" && target == "web")
+  abort "--live は present 専用です" if live && command != "present"
+  require_relative "../lib/uzume/live" if live || command == "live"
+  case command
+  when "live"
+    abort options.to_s unless ARGV.empty? && %w[start export close].include?(action)
+    session = Uzume::Live::Session.new
+    if action == "start"
+      session.start(config ? JSON.parse(File.read(config)) : {})
+    else
+      session.export(out, close: action == "close")
+    end
+  when "new"
+    abort "新規ディレクトリ名を指定してください" if ARGV.empty?
+    Dir.mkdir(source)
+    FileUtils.cp_r(File.join(Uzume::ROOT, "examples/demo/."), source)
+    puts "作成しました: #{source}/deck.md"
+  when "build", "export", "lint", "layouts", "assign-ids"
+    abort options.to_s if command == "export" && !%w[pdf png ogp].include?(format)
+    Uzume::Commands.run(command, source, out, target, base_url, check, comments, format, json)
+  when "preview", "present"
+    require_relative "../lib/uzume/preview"
+    session = Uzume::Live::Session.new if live
+    session&.id
+    Uzume::Preview.new(source, present: command == "present", live: session).start(port)
+  when "help", "--help", "-h", nil
+    puts options
+  else
+    abort options.to_s
+  end
+rescue JSON::ParserError, URI::InvalidURIError, Uzume::Error, SystemCallError, OptionParser::ParseError => e
+  error = {file: source, line: e.respond_to?(:line) ? e.line : nil, error: e.message}
+  if json
+    puts JSON.generate(error)
+  else
+    warn "#{source}:#{error[:line]} #{e.message}"
+  end
+  exit 1
+end

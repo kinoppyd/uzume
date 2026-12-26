@@ -1,0 +1,6 @@
+@keyframes reveal {
+  from {opacity:0; transform:translateX(-1em)}
+  to {opacity:1; transform:none}
+}
+[data-key=steps] li {padding-left:.25em}
+[data-key=source] pre {font-size:34px; padding:42px}

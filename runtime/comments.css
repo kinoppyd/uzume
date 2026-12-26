@@ -1,0 +1,23 @@
+#comment-mode {position:fixed; z-index:5; bottom:12px; right:12px; border-radius:18px; padding:6px 12px; font:14px system-ui; color:#fbf6e9; background:#1b2336; border:1px solid #ffffff66; cursor:pointer}
+#comments {position:fixed; right:0; top:0; color:#fbf6e9; font:16px/1.55 "M PLUS 1 Variable",sans-serif; width:min(30vw,360px); padding:clamp(8px,1.5vw,24px)}
+#comments header {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; font-weight:650; margin-bottom:1rem}
+#comment-status {color:#f59c71; font-size:.8em}
+#comments[data-mode=side] {background:#1b2336; height:100%; overflow:auto; padding-bottom:64px}
+#comments[data-mode=overlay] {pointer-events:none; max-height:75vh; overflow:hidden; width:min(55vw,520px); display:flex; flex-direction:column}
+#comments[data-mode=overlay] header {align-self:flex-end; font-size:0}
+#comments[data-mode=overlay] small:not(:empty) {font-size:13px; padding:4px 12px; border-radius:24px; background:#1b2336}
+#messages p {margin:0 0 10px; padding:.65em .9em; background:#ffffff14; border-radius:12px; overflow-wrap:anywhere; white-space:pre-wrap}
+#comments[data-mode=overlay] p {background:#141d30ed; width:fit-content; margin-left:auto; max-width:100%; box-shadow:0 2px 10px #0002}
+#comments[data-mode=overlay] #messages {overflow:hidden}
+@media(max-width:600px){#comments{font-size:12px}#messages p{padding:.45em}}
+#comments:not([data-mode=side]) + #comment-mode {right:50%; transform:translateX(50%)}
+@media(orientation:portrait) {
+  #comments[data-mode=side] {inset:auto 0 0; width:100%; height:40%; padding:16px 16px 54px; font-size:15px}
+  #comments[data-mode=overlay] {width:100%; max-height:30vh}
+}
+@media(orientation:landscape) and (max-width:720px) {
+  #comments:not([data-mode=side]) + #comment-mode {font-size:11px; padding:3px; bottom:6px}
+}
+body[data-scheme] #comments[data-mode=side],body[data-scheme] #comment-mode,body[data-scheme] #comments[data-mode=overlay] :is(small,p){background:var(--surface);color:var(--fg);border-color:var(--muted)}
+#comments[data-mode=side] #messages p{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+#comments #comment-status{color:var(--keyword)}

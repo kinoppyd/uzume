@@ -1,0 +1,18 @@
+{
+  "name": "uzume-phase0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@picoruby/wasm-wasi": "4.0.5",
+    "@ruby/prism": "2.3.0",
+    "miniflare": "4.20260730.0",
+    "playwright-core": "1.66.1"
+  },
+  "scripts": {
+    "test:native": "sh native/test.sh",
+    "test:ast": "node ast-test.mjs",
+    "test:browser": "node browser/test.mjs",
+    "test:edge": "node edge/test.mjs",
+    "test": "npm run test:native && npm run test:ast && npm run test:browser && npm run test:edge"
+  }
+}

@@ -1,0 +1,7 @@
+<section class="layout split" data-priority="10">
+  <slot name="title" accepts="heading" arity="1"></slot>
+  <div class="pair">
+    <aside><slot name="body" accepts="text list quote" arity="1..*"></slot></aside>
+    <aside><slot name="media" accepts="code image component" arity="1"></slot></aside>
+  </div>
+</section>

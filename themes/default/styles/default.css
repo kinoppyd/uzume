@@ -1,0 +1,66 @@
+/* Ruby Swiss. One unit is 8px on the 1920 × 1080 stage. */
+#stage {
+  --ruby:#cc342d; --coal:#1a1718; --ivory:#faf9f6;
+  --paper:var(--ivory); --ink:var(--coal); --accent:var(--ruby);
+  --quiet:#6b6464; --rule:#d8d3cf; --on-accent:white;
+  --mono:"JetBrains Mono Variable","M PLUS 1 Variable",monospace;
+  --sans:"M PLUS 1 Variable",sans-serif;
+  --face:var(--sans); --weight:800; --heading-space:-.045em;
+  --code-bg:#231f20; --code-ink:#faf9f6; --gap:32px;
+  background:var(--paper); color:var(--ink); font:500 48px/1.5 var(--face);
+  font-variant-ligatures:none;
+}
+.layout {
+  --mx:64px; --my:48px; --scale:1;
+  padding:var(--my) var(--mx) calc(var(--my) + 80px);
+  gap:var(--gap); text-align:var(--align,left); overflow-wrap:anywhere;
+}
+[data-margin=standard] .layout {--mx:120px; --my:80px}
+[data-align=left] {--align:left}
+[data-align=right] {--align:right}
+[data-align=center] {--align:center}
+[data-align=auto]:is([data-variant=question],[data-variant=answer],[data-variant=emphasis],[data-variant=punchline]) {--align:center}
+[data-variant=aside] .layout {color:var(--quiet)}
+[data-variant=warning] .layout {box-shadow:inset 16px 0 var(--accent)}
+[data-variant=summary] .layout > .heading {border-bottom:4px solid; padding-bottom:24px}
+[data-variant=success] .heading > :first-child:before {content:"✓ "; color:var(--accent)}
+[data-variant=failure] .heading > :first-child:before {content:"× "; color:var(--accent)}
+[data-variant=question] .layout:before {content:"?";position:absolute;right:4%;top:10%;font:800 680px/1 var(--mono);color:var(--accent);opacity:.09;pointer-events:none}
+[data-variant=emphasis] .layout {background:var(--accent);color:var(--on-accent)}
+[data-variant=emphasis] :is(strong,a,li::marker) {color:inherit}
+:is([data-variant=answer],[data-variant=punchline]) .layout {background:var(--ink);color:var(--paper)}
+[data-variant=punchline] .heading h1 {font-size:156px}
+[data-variant=demo] .layout {gap:16px}
+#stage > footer {left:64px;right:64px;bottom:32px;font:26px var(--mono);color:var(--quiet)}
+.brand {display:flex;align-items:center;gap:16px;min-width:0;overflow:hidden;white-space:nowrap}
+.brand i {display:block;flex:none;background:var(--accent);width:20px;height:20px;transform:rotate(45deg)}
+#stage:has(article:not([hidden])[data-margin=standard]) > footer {left:120px;right:120px;bottom:56px}
+#stage:has(article:not([hidden]):is([data-variant=answer],[data-variant=punchline])) > footer {color:var(--paper)}
+#stage:has(article:not([hidden])[data-variant=emphasis]) > footer {color:var(--on-accent)}
+#stage:has(article:not([hidden])[data-variant=emphasis]) .brand i {background:currentColor}
+#stage:has(article:not([hidden])[data-layout=fullscreen]) > footer {display:none}
+#stage:has(article:not([hidden])[data-layout=background]) > footer {color:white}
+#stage:has(article:not([hidden])[data-layout=background]) .brand i {background:white}
+#progress {background:#cc342d}
+button:enabled:hover {color:var(--accent)}
+h1,h2,h3,h4,h5,h6,p,ul,ol,pre,blockquote {margin:0}
+h1,h2,h3,h4,h5,h6 {font-weight:var(--weight);line-height:1.22;letter-spacing:var(--heading-space);text-wrap:balance}
+h1 {font-size:96px} h2 {font-size:80px} h3 {font-size:64px}
+strong,a,li::marker {color:var(--accent)}
+ul,ol {padding-left:1.4em}
+li+li {margin-top:16px}
+blockquote {border-left:8px solid var(--accent);padding-left:40px}
+pre {background:var(--code-bg);color:var(--code-ink);padding:40px;font:38px/1.48 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;tab-size:2}
+code,kbd {font-family:var(--mono);font-variant-ligatures:none}
+:not(pre)>code {background:color-mix(in srgb,currentColor 7%,transparent);padding:0 .12em}
+.layout > :is(.content,.pair) {flex:1 0 auto}
+.content,.mast,.pair aside {display:flex;flex-direction:column;justify-content:center;gap:24px;min-width:0}
+.content:empty {display:none}
+.layout > .heading {flex:none}
+.layout > .heading h1 {font-size:calc(96px * var(--scale))}
+.layout .block.image {text-align:var(--align,center)}
+.image img {display:inline-block;vertical-align:middle;max-height:640px}
+article[data-density=high] .layout {--scale:.85;font-size:40px;gap:24px}
+article[data-density=high] pre {font-size:32px;padding:32px}
+article[data-density=low] .layout {--scale:1.25;font-size:64px}
+[data-variant=emphasis] .layout :is(.text,.heading,.mast) {--accent:var(--on-accent)}

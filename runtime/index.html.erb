@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= CGI.escapeHTML(data["title"]) %></title>
+<% if data["target"] == "web" %>
+<meta property="og:type" content="website">
+<meta property="og:title" content="<%= CGI.escapeHTML(data["title"]) %>">
+<meta property="og:description" content="<%= CGI.escapeHTML(data["description"]) %>">
+<meta property="og:image" content="<%= CGI.escapeHTML(data["image"]) %>">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<% end %>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" id="theme" href="theme.css">
+<% if data["comments"] %><link rel="stylesheet" href="comments.css"><% end %>
+</head>
+<body data-preview="<%= data["preview"] %>" data-design="<%= CGI.escapeHTML(data["design"]) %>" data-target="<%= data["target"] %>">
+<main id="stage" aria-live="polite" style="width:<%= data["width"] %>px;height:<%= data["height"] %>px">
+<% data["frames"].each_with_index do |frame,i| %>
+  <article data-route="<%= frame["page"] %>/<%= frame["step"] %>" data-layout="<%= frame["layout"] %>" data-margin="<%= frame["margin"] %>" data-align="<%= frame["align"] %>" data-variant="<%= frame["variant"] %>" data-ratio="<%= frame["ratio"] %>" data-group="<%= frame["group"] %>" data-plan="<%= CGI.escapeHTML(frame["plan"]) %>" <%= "hidden" unless i.zero? %>><%= frame["html"] %></article>
+<% end %>
+<footer>
+  <span class="brand"><i></i><%= CGI.escapeHTML(data["title"]) %></span>
+  <nav>
+    <% data["globals"].each do |component| %>
+    <% if component["display"] == "footer" %>
+    <div class="meter" data-uzume="spectrogram" data-trigger="<%= component["trigger"] %>"></div>
+    <% else %>
+    <button class="launcher" data-trigger="<%= component["trigger"] %>" data-uzume="<%= component["type"] %>" data-life="<%= component["lifecycle"] %>"><kbd><%= component["trigger"].upcase %></kbd> <%= component["type"] == "irb" ? "IRB" : "Spectrum" %></button>
+    <% end %>
+    <% end %>
+    <button id="prev" aria-label="前へ">←</button>
+    <output id="position"></output>
+    <button id="next" aria-label="次へ">→</button>
+    <button id="fullscreen" aria-label="全画面" title="全画面">⛶</button>
+  </nav>
+</footer>
+<button type="button" id="stop-mics" hidden>● マイクをすべて停止</button>
+<div id="overlay" hidden role="dialog" aria-modal="true" aria-label="デモ">
+  <div id="panel"><button id="dismiss">閉じる <kbd>Esc</kbd></button></div>
+</div>
+</main>
+<% if data["comments"] %>
+<aside id="comments" hidden>
+  <header>コメント <small id="comment-status"></small></header>
+  <div id="messages" role="log" aria-live="polite"></div>
+</aside>
+<% end %>
+    <% if data["comments"] %><select id="comment-mode" aria-label="コメントの表示">
+      <option value="side">サイドバー</option>
+      <option value="overlay">重ねて表示</option>
+      <option value="off">コメントなし</option>
+    </select><% end %>
+<div id="progress"></div>
+<pre id="diagnostic" hidden></pre>
+<script src="design.js"></script>
+<script src="components.js"></script>
+<script src="fit.js"></script>
+<script src="units.js"></script>
+<script src="motion.js"></script>
+<% if data["extensions"] %><script src="animations.js"></script><% end %>
+<script src="player.js"></script>
+<% if data["comments"] %><script src="comments.js"></script><% end %>
+<script type="text/ruby" src="player.rb"></script>
+<script src="init.iife.js" defer></script>
+<% if data["preview"] %><script src="preview.js"></script><% end %>
+</body>
+</html>

@@ -1,0 +1,6 @@
+scheme: dark
+tokens:
+  irb-radius: 12px
+  irb-blur: 16px
+  irb-alpha: 94%
+  irb-shadow: 0 24px 96px #0008

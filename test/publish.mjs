@@ -1,0 +1,103 @@
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {spawn,execFileSync} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+const temp=await mkdtemp(join(tmpdir(),'uzume-'));
+const deck='examples/motion/deck.md';
+const server=spawn('bin/uzume',['present',deck,'--port','0'],{stdio:['ignore','pipe','inherit']});
+let browser;
+try {
+  const [line]=await once(server.stdout,'data',{signal:AbortSignal.timeout(8000)});
+  const url=line.toString().match(/http:\/\/\S+/)[0];
+  browser=await chromium.launch({channel:'chrome',chromiumSandbox:true});
+  const page=await browser.newPage({viewport:{width:960,height:540},hasTouch:true});
+  page.setDefaultTimeout(5000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='warning') console.log(m.text())});
+  await page.route('**/*',route=>{
+    const path=route.request().url();
+    if (path.startsWith(url) && !path.includes('_preview')) return route.continue();
+    errors.push(path);
+    return route.abort();
+  });
+  await page.goto(url);
+  await page.waitForSelector('#stage[data-ready]');
+  await page.evaluate(()=>window.fitReady);
+  assert.ok(await page.evaluate(()=>[...document.fonts].some(f=>f.status==='loaded')));
+  await page.context().setOffline(true);
+  const step=async (key,index,playing)=>{
+    await page.keyboard.press(key);
+    assert.deepEqual(await page.evaluate(()=>[window.frameIndex,!!document.querySelector('#stage').dataset.animating]),[index,playing]);
+  };
+  await step('ArrowRight',1,true);
+  assert.equal(await page.locator('article:visible').evaluate(el=>el.getAnimations({subtree:true}).length),3);
+  await step('ArrowRight',1,false);
+  await step('ArrowRight',2,true);
+  assert.equal(await page.locator('article:visible code span[data-ast=CallNode]').textContent(),'puts x.upcase');
+  await step('ArrowLeft',1,false);
+  await step('ArrowRight',2,true);
+  await page.waitForSelector('#stage:not([data-animating])');
+  assert.equal(await page.locator('article:visible code span').count(),0);
+  assert.equal(await page.locator('article:visible code').evaluate(el=>new Set([...el.getClientRects()].filter(r=>r.width).map(r=>r.top)).size),2);
+  await step('ArrowRight',3,true);
+  await step('ArrowRight',3,false);
+  await step('ArrowRight',4,true);
+  await step('ArrowRight',4,false);
+  await page.evaluate(()=>{
+    const frame=document.querySelector('article:not([hidden])');
+    const plan=JSON.parse(frame.dataset.plan);
+    plan.motion.backward='reverse';
+    frame.dataset.plan=JSON.stringify(plan);
+  });
+  await step('ArrowLeft',3,true);
+  await step('ArrowRight',3,false);
+  await step('ArrowRight',4,true);
+  await step('ArrowRight',4,false);
+  const sizes=await page.evaluate(async ()=>{
+    const frame=document.querySelector('article:not([hidden])');
+    const title=frame.querySelector('h1');
+    title.textContent='大'.repeat(200);
+    window.fitFrame(frame);
+    await window.fitReady;
+    const fitted=parseFloat(getComputedStyle(title).fontSize);
+    title.dataset.fit='false';
+    window.fitFrame(frame);
+    await window.fitReady;
+    return [fitted,parseFloat(getComputedStyle(title).fontSize)];
+  });
+  assert.ok(sizes[0]>=48 && sizes[0]<sizes[1]);
+  assert.deepEqual(errors,[]);
+  console.log('PASS offline presentation, timeline, skip, AST motion, backward and fit');
+  const cli=(...args)=>execFileSync('bin/uzume',[...args,'-o',temp]);
+  cli('build',deck,'--target','web','--base-url','https://example.org/deck/');
+  const png=await readFile(join(temp,'ogp.png'));
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630]);
+  await page.context().setOffline(false);
+  await page.unrouteAll();
+  await page.route('**/*',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if (path==='/init.iife.js') return route.abort();
+    return route.fulfill({path:join(temp,path==='/'?'index.html':path)});
+  });
+  await page.goto(url+'?web');
+  await page.touchscreen.tap(200,200);
+  assert.equal(await page.evaluate(()=>window.frameIndex),1);
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.evaluate(()=>window.frameIndex),0);
+  cli('export','png',deck);
+  assert.deepEqual((await readdir(join(temp,'png'))).sort(),['001.png','002.png','003.png']);
+  cli('export','pdf','examples/live/deck.md');
+  const pdf=await readFile(join(temp,'deck.pdf'));
+  assert.equal(pdf.toString('ascii',0,4),'%PDF');
+  assert.deepEqual(errors,[]);
+  console.log('PASS web tap, VM fallback, OGP, PNG and static component PDF');
+} finally {
+  server.kill();
+  await browser?.close();
+  await rm(temp,{recursive:true,force:true});
+}

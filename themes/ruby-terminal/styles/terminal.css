@@ -1,0 +1,15 @@
+#stage {
+  --paper:#161315; --ink:#f5f0ee; --accent:#ff625c; --quiet:#a99fa1; --rule:#41383b;
+  --code-bg:#292327; --code-ink:#f5f0ee; --on-accent:#161315;
+  --face:var(--mono); --heading-space:-.04em; --weight:700;
+}
+#progress {background:#ff625c}
+.brand i {transform:none; width:16px;height:28px}
+.mast:before,.cover .mast:before,.section .mast:before,.ending .mast:before {
+  display:block;content:"$ _";font:600 64px/1 var(--mono);color:var(--accent);
+  width:auto;height:auto;background:none;margin:0
+}
+.cover:after,.section:after {content:">_";clip-path:none;font:700 280px/1 var(--mono);background:none;color:var(--accent);top:30%;height:auto}
+.layout > .heading h1:before {content:"> ";color:var(--accent);font-family:var(--mono)}
+.layout pre {border:2px solid var(--rule);border-left:8px solid var(--accent)}
+#stage {--spectrum-mode:led}

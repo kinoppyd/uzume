@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420">
+<rect width="1600" height="420" fill="#272123"/>
+<g fill="#ff625c"><path d="M440 194h90v-40l60 56-60 56v-40h-90zM975 194h90v-40l60 56-60 56v-40h-90z"/></g>
+<g fill="white" text-anchor="middle" font-family="monospace" font-size="68"><text x="220" y="232">Markdown</text><text x="780" y="232">HTML</text><text x="1360" y="232">Browser</text></g>
+</svg>

@@ -1,0 +1,43 @@
+# Local dependencies and caches
+.bundle/
+/vendor/bundle/
+/vendor/cache/
+node_modules/
+.npm/
+.cache/
+
+# Build, preview, test and distribution outputs
+/tmp/
+dist/
+/release/
+coverage/
+*.log
+*.o
+*.dSYM/
+
+# Live sessions and Cloudflare development state
+.uzume-room
+recordings/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Local configuration and signing keys
+.env
+.env.*
+!.env.example
+!.env.sample
+*.p8
+*.p12
+*.pfx
+*.key
+*.pem
+
+# macOS and editor files
+.DS_Store
+._*
+*.swp
+*~
+/.idea/
+/.vscode/

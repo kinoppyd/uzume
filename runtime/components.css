@@ -1,0 +1,80 @@
+#overlay {position:absolute;inset:0;z-index:10;background:#10121b88;display:grid;place-items:center}
+#stop-mics {position:absolute;right:4%;top:3%;z-index:11;padding:12px 24px;border-radius:50px;background:#aa2b21;color:white;font:600 24px system-ui}
+#panel {width:82%;color:white}
+#dismiss {display:block;margin:0 0 16px auto;font-size:26px}
+.launcher {font:600 26px var(--sans);padding:10px 22px}
+kbd {display:inline-block;border:1px solid;border-radius:8px;font:inherit;line-height:1.1;padding:4px 10px}
+.component {min-height:490px}
+uz-irb,uz-spectrogram {
+  position:relative;display:flex;flex-direction:column;overflow:hidden;
+  text-align:left;padding:24px 32px;height:514px;color:var(--fg);background:var(--surface);
+  border-radius:var(--irb-radius,8px);border:2px solid var(--rule);
+  font:500 30px/1.48 var(--mono);font-variant-ligatures:none;
+  scrollbar-width:thin;scrollbar-color:var(--muted) transparent
+}
+#panel :is(uz-irb,uz-spectrogram){height:672px;box-shadow:var(--irb-shadow);animation:console-in .18s ease-out}
+#panel uz-irb{background:color-mix(in srgb,var(--surface) var(--irb-alpha,100%),transparent);backdrop-filter:blur(var(--irb-blur));border-color:color-mix(in srgb,var(--accent) 30%,var(--rule))}
+#panel:has(.large){width:94%}
+#panel uz-irb.large{height:880px}
+#stage article .layout uz-irb.large{position:fixed;inset:6%;height:auto;z-index:7;box-shadow:var(--irb-shadow)}
+@keyframes console-in{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+:is(uz-irb,uz-spectrogram) header{display:flex;align-items:center;gap:20px;border-bottom:1px solid var(--rule);padding-bottom:16px;font:26px var(--mono)}
+:is(uz-irb,uz-spectrogram) header b span,uz-irb .prefix,uz-irb .command:before{color:var(--accent)}
+:is(uz-irb,uz-spectrogram) small{margin-right:auto;color:var(--muted);font:500 22px var(--sans)}
+uz-irb small:before{content:"";display:inline-block;background:var(--literal);height:14px;width:14px;border-radius:100%;margin-right:12px}
+uz-irb[data-state=idle] small{font-size:0}
+uz-irb[data-state=idle] small:before{background:#32ac77}
+uz-irb[data-state=failed] small:before{background:var(--error)}
+uz-irb:is([data-state=boot],[data-state=running]) small:before{background:none;border:3px solid var(--rule);border-top-color:var(--accent);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+:is(uz-irb,uz-spectrogram) button{font:600 22px var(--sans);border-radius:6px;background:color-mix(in srgb,var(--fg) 7%,transparent);white-space:nowrap;padding:8px 18px}
+uz-irb .toolbar{display:flex;gap:12px}
+uz-irb[data-state=idle] .reset,uz-irb[data-state=boot] .reset{display:none}
+@media(hover:hover){
+  body[data-target=presentation][data-preview=false] uz-irb:not(:hover) .toolbar:not(:focus-within){opacity:0}
+}
+uz-irb .hint{font:20px var(--sans);color:var(--muted);margin-top:10px}
+uz-irb .log{flex:1;min-height:44px;overflow:auto;padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;overflow-anchor:none}
+uz-irb .log .command{margin-top:8px}
+uz-irb .command:before{content:attr(data-prompt) ' ';user-select:none}
+uz-irb .exception,uz-irb .exception strong,uz-irb .tok-error{color:var(--error)}
+uz-irb .warning,uz-irb .stderr{color:var(--warn)}
+uz-irb .trace{font-size:.82em;color:var(--muted)}
+uz-irb .tok-keyword{color:var(--keyword)}
+uz-irb .tok-string{color:var(--string)}
+uz-irb .tok-literal{color:var(--literal)}
+uz-irb .tok-call{color:var(--call)}
+uz-irb .tok-comment{color:var(--comment)}
+uz-irb .examples{display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-height:128px;overflow:auto;margin:8px 0 16px;font-size:22px;color:var(--muted)}
+uz-irb .examples button{font:inherit;color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+uz-irb .prompt{display:flex;align-items:flex-start;gap:16px;background:color-mix(in srgb,var(--fg) 6%,transparent);padding:12px 16px;border-radius:8px}
+uz-irb .prompt:focus-within{box-shadow:inset 0 -3px var(--accent)}
+uz-irb .prefix{text-align:right;white-space:pre;user-select:none;overflow:hidden;max-height:5.92em}
+uz-irb .edit-box{flex:1;position:relative;min-width:0}
+uz-irb .mirror,uz-irb textarea{margin:0;padding:0;border:0;font:inherit;letter-spacing:inherit;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;scrollbar-width:none}
+uz-irb .mirror{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+uz-irb textarea{display:block;position:relative;width:100%;background:transparent;color:transparent;caret-color:var(--fg);outline:none;resize:none}
+uz-irb textarea::placeholder{color:var(--muted)}
+uz-irb .run{background:var(--accent);color:var(--on-accent)}
+uz-irb button.run:enabled:hover{color:var(--on-accent);filter:brightness(1.1)}
+uz-irb .completion{position:absolute;width:min(680px,94%);background:var(--surface);border:2px solid var(--rule);box-shadow:0 10px 36px #0003;border-radius:var(--irb-radius);font:24px/1.35 var(--mono);overflow:hidden;z-index:1}
+uz-irb [role=listbox]{overflow:auto}
+uz-irb .completion button{display:block;width:100%;height:42px;text-align:left;font:inherit;padding:0 20px;background:none}
+uz-irb .completion button:is(:hover,[aria-selected=true]){background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+uz-irb .signature{border-top:1px solid var(--rule);padding:8px 16px;overflow:auto;max-height:84px;overflow-wrap:anywhere;color:var(--call)}
+uz-spectrogram .plot{flex:1;min-height:0;position:relative}
+uz-spectrogram canvas{position:absolute;width:100%;height:100%}
+#stage uz-spectrogram{background:transparent;color:var(--ink);border:0;box-shadow:none}
+#overlay #panel uz-spectrogram{background:var(--paper);box-shadow:var(--irb-shadow)}
+uz-spectrogram header{border-bottom:0;order:1}
+uz-spectrogram .plot{margin:auto 0 16px;flex:0 1 240px}
+uz-spectrogram .plot canvas{inset:0}
+uz-spectrogram button{color:var(--ink)}
+#stage footer .meter uz-spectrogram{display:flex;flex-direction:row;align-items:center;gap:12px;width:320px;height:64px;padding:0}
+.meter uz-spectrogram .plot{flex:1;height:100%;margin:0}
+.meter uz-spectrogram header{padding:0;gap:0}
+.meter header small{position:absolute;clip-path:inset(100%)}
+.meter uz-spectrogram button{background:none;padding:4px;font-size:20px}
+.meter uz-spectrogram[data-active] button{color:var(--accent)}
+uz-irb .command [data-continuation]:before{content:attr(data-continuation);display:inline-block;width:calc(var(--prompt-size) - 1ch);margin-right:1ch;text-align:right;font-weight:500;color:var(--accent);user-select:none}
+@media(forced-colors:active){uz-irb .mirror{visibility:hidden}uz-irb textarea{color:CanvasText}}

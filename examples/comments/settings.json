@@ -1,0 +1,6 @@
+{
+  "limit": 120,
+  "interval": 2500,
+  "blocked": ["禁止語の例"],
+  "visible": 5
+}

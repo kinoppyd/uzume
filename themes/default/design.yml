@@ -1,0 +1,18 @@
+scheme: light
+numbers: true
+wrap: true
+header: auto
+decoration: none
+zoom: true
+prompt: "picoruby>"
+continuation: "|"
+tokens:
+  zoom-duration: 240ms
+  zoom-ease: cubic-bezier(.2,.75,.25,1)
+  ease-enter: ease-out
+  ease-exit: ease-in
+  ease-move: ease-in-out
+  irb-radius: 8px
+  irb-blur: 0px
+  irb-alpha: 100%
+  irb-shadow: 0 12px 40px #0002

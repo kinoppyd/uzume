@@ -1,0 +1,14 @@
+#stage {
+  --paper: #fcf6f2;
+  --ink: #24152f;
+  --accent: #b21648;
+}
+.title h1 { max-width: 62%; line-height: 1.35; font-size: 110px }
+.title:after {
+  width: 39%; right: 4%; top: 13%;
+  background: linear-gradient(135deg, #ffbf96, #ef305b 60%, #ac1959);
+  clip-path: polygon(23% 12%, 77% 12%, 100% 44%, 50% 96%, 0 44%);
+  border-radius: 0;
+}
+.title:before { display: none }
+:not(pre)>code { color: #8b163a; background: #f9dfe3 }

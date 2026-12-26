@@ -1,0 +1,10 @@
+<section class="layout columns" data-manual="true">
+  <slot name="title" accepts="heading" arity="0..1"></slot>
+  <div class="pair">
+    <div class="loose"><slot name="items" accepts="*" arity="0..*"></slot></div>
+    <aside><slot name="left" accepts="*" arity="0..*"></slot></aside>
+    <aside><slot name="right" accepts="*" arity="0..*"></slot></aside>
+    <aside><slot name="third" accepts="*" arity="0..*"></slot></aside>
+    <aside><slot name="fourth" accepts="*" arity="0..*"></slot></aside>
+  </div>
+</section>
