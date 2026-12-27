@@ -89,7 +89,9 @@
       this.follow=true;
       this.cursor=null;
     }
-    init(){
+    init(inputMode){
+      this.dataset.input=inputMode||config['irb-input']||'terminal';
+      this.terminal=this.dataset.input==='terminal';
       this.innerHTML=`
         <header><b>PicoRuby <span>IRB</span></b><small role="status"></small>
           <span class="warning" hidden>⚠</span>
@@ -100,7 +102,7 @@
           </div>
         </header>
         <div class="log" role="log" aria-label="実行結果"></div>
-        <div class="examples" role="group" aria-label="原稿から入力欄に挿入" hidden></div>
+        <div class="examples" role="group" aria-label="原稿からコードを挿入" hidden></div>
         <div class="prompt">
           <div class="prefix" aria-hidden="true"></div>
           <div class="edit-box"><div class="mirror" aria-hidden="true"></div>
@@ -113,13 +115,34 @@
       const find=s=>this.querySelector(s);
       this.status=find('small');
       this.log=find('.log');
-      this.log.onscroll=()=>{this.follow=this.log.scrollHeight-this.log.scrollTop-this.log.clientHeight<4};
       this.editor=find('textarea');
       this.run=find('.run');
       this.mirror=find('.mirror');
       this.gutter=find('.prefix');
       this.menu=find('.completion');
       this.warning=find('.warning');
+      this.viewport=this.log;
+      if(this.terminal){
+        // Keep the live prompt out of the ARIA log so output can be copied or cleared independently.
+        const screen=document.createElement('div');
+        screen.className='screen';
+        this.log.before(screen);
+        screen.append(this.log,find('.prompt'));
+        this.viewport=screen;
+        this.run.hidden=true;
+        this.editor.placeholder=' ';
+        this.editor.setAttribute('aria-label','Rubyコード（Enter で実行、Shift + Enter で改行）');
+        screen.onclick=e=>{
+          if(e.target.closest('textarea,button,details,a')||!window.getSelection().isCollapsed)return;
+          this.focusInput();
+        };
+        this.editor.onfocus=()=>this.scrollToPrompt();
+      }
+      this.viewport.onscroll=()=>{
+        const {scrollHeight,scrollTop,clientHeight}=this.viewport;
+        this.follow=scrollHeight-scrollTop-clientHeight<4;
+        if(this.terminal && !this.follow)this.hideMenu();
+      };
       this.run.onclick=()=>this.submit();
       find('.clear').onclick=()=>this.clear();
       find('.expand').onclick=()=>{
@@ -197,14 +220,21 @@
     }
     focusInput(){
       if(this.editor.disabled)this.wantsFocus=true;
-      else this.editor.focus({preventScroll:true});
+      else {
+        this.editor.focus({preventScroll:true});
+        if(this.terminal)this.scrollToPrompt();
+      }
+    }
+    scrollToPrompt(){
+      this.viewport.scrollTop=this.viewport.scrollHeight;
+      this.follow=true;
     }
     print(type,text){
       const row=document.createElement('div');
       row.className=type;
       row.textContent=text;
       this.log.append(row);
-      if(this.follow)this.log.scrollTop=this.log.scrollHeight;
+      if(this.follow)this.scrollToPrompt();
       return row;
     }
     scrollEditor(){
@@ -220,10 +250,13 @@
       this.mirror.textContent=el.value+'\n';
       const lines=el.value.split('\n');
       this.gutter.textContent=[prompt,...lines.slice(1).map(()=>continuation)].join('\n')+'\n';
-      el.rows=Math.min(4,lines.length);
+      const lineHeight=parseFloat(getComputedStyle(el).lineHeight);
+      const limit=this.terminal ? Math.max(lineHeight,this.viewport.clientHeight-32) : 4*lineHeight;
       el.style.height='auto';
-      el.style.height=Math.min(4*parseFloat(getComputedStyle(el).lineHeight),el.scrollHeight)+'px';
+      el.style.height=Math.min(limit,Math.max(lineHeight,el.scrollHeight))+'px';
+      this.gutter.style.height=el.style.height;
       this.scrollEditor();
+      if(this.terminal && document.activeElement===el)this.scrollToPrompt();
       if(!this.ready||this.busy||!el.value)return;
       const before=el.value.slice(0,el.selectionStart);
       this.query=complete&&document.activeElement===el&&el.selectionStart===el.selectionEnd?queryFor(before):null;
@@ -286,6 +319,7 @@
       if(e.isComposing||e.keyCode===229)return;
       const el=this.editor, key=e.key;
       if(e.ctrlKey&&key.toLowerCase()==='l'){e.preventDefault();this.clear();return}
+      if(key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();this.submit();return}
       if(!this.menu.hidden){
         if(key==='Escape'){e.preventDefault();e.stopPropagation();this.hideMenu();return}
         if(key==='Tab'||key==='Enter'&&this.selected>=0&&!e.shiftKey){
@@ -420,7 +454,7 @@
           row.append(title,message.slice(title.textContent.length));
           if(trace.join(''))this.print('trace',trace.join('\n'));
         }
-        if(this.follow)this.log.scrollTop=this.log.scrollHeight;
+        if(this.follow)this.scrollToPrompt();
         clearTimeout(this.watchdog);
         this.onReady();
       }
@@ -606,7 +640,7 @@
       registry.set(key,view);
       target.append(view);
       view.life = holder.dataset.life;
-      view.init();
+      view.init(holder.dataset.input);
     } else {
       target.append(view);
       if (view.paused) view.resume();
@@ -645,7 +679,7 @@
     const targets = new Map();
     for (const holder of frame.querySelectorAll('.component > [data-uzume]')) {
       if (holder.closest('[inert]')) continue;
-      const key = [page,holder.parentElement.dataset.key,holder.dataset.uzume,holder.dataset.life].join('/');
+      const key = [page,holder.parentElement.dataset.key,holder.dataset.uzume,holder.dataset.life,holder.dataset.input].join('/');
       targets.set(key,holder);
     }
     for (const [key,view] of locals) {

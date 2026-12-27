@@ -22,7 +22,14 @@ module Uzume
       if opts.key?("source") && (type != "spectrogram" || opts["source"] != "microphone")
         raise Error.new(line, "source は spectrogram の microphone のみ対応しています")
       end
-      {type: type, lifecycle: life}
+      config = {type: type, lifecycle: life}
+      if opts.key?("input")
+        unless type == "irb" && %w[terminal field].include?(opts["input"])
+          raise Error.new(line, "input は IRB で terminal / field を指定してください")
+        end
+        config[:input] = opts["input"]
+      end
+      config
     end
 
     def self.globals(settings)
@@ -30,7 +37,7 @@ module Uzume
       raise Error.new(1, "globals はリストで指定してください") unless entries.is_a?(Array)
       triggers = {}
       entries.map do |entry|
-        unless entry.is_a?(Hash) && (entry.keys - %w[component lifecycle trigger source display]).empty? &&
+        unless entry.is_a?(Hash) && (entry.keys - %w[component lifecycle trigger source display input]).empty? &&
                (entry.fetch("display", "overlay") == "overlay" ||
                 (entry["component"] == "spectrogram" && entry["display"] == "footer"))
           raise Error.new(1, "globals の指定が不正です。display は overlay（spectrogram は footer も可）です")
@@ -65,8 +72,8 @@ module Uzume
 
     def self.block(type, text, line, parsed = nil)
       opts = parsed || Settings.load(text, line) || {}
-      unless opts.is_a?(Hash) && (opts.keys - %w[id lifecycle slot source]).empty?
-        raise Error.new(line, "部品の設定は id / lifecycle / slot / source で指定してください")
+      unless opts.is_a?(Hash) && (opts.keys - %w[id lifecycle slot source input]).empty?
+        raise Error.new(line, "部品の設定は id / lifecycle / slot / source / input で指定してください")
       end
       config = options(type, opts, line)
       id = opts.fetch("id", "component-#{line}")
@@ -74,7 +81,8 @@ module Uzume
       unless [id, slot].compact.all? { |v| v.is_a?(String) && ID.match?(v) } && id
         raise Error.new(line, "部品のIDまたはスロット名が不正です")
       end
-      html = %(<div data-uzume="#{config[:type]}" data-life="#{config[:lifecycle]}"></div>)
+      input = config[:input] ? %( data-input="#{config[:input]}") : ""
+      html = %(<div data-uzume="#{config[:type]}" data-life="#{config[:lifecycle]}"#{input}></div>)
       Block.new(id, "component", line, html, slot)
     end
   end

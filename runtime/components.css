@@ -34,7 +34,8 @@ uz-irb[data-state=idle] .reset,uz-irb[data-state=boot] .reset{display:none}
   body[data-target=presentation][data-preview=false] uz-irb:not(:hover) .toolbar:not(:focus-within){opacity:0}
 }
 uz-irb .hint{font:20px var(--sans);color:var(--muted);margin-top:10px}
-uz-irb .log{flex:1;min-height:44px;overflow:auto;padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;overflow-anchor:none}
+uz-irb .log{white-space:pre-wrap;overflow-wrap:anywhere}
+uz-irb[data-input=field] .log,uz-irb .screen{flex:1;min-height:44px;overflow:auto;padding:12px 0;overflow-anchor:none}
 uz-irb .log .command{margin-top:8px}
 uz-irb .command:before{content:attr(data-prompt) ' ';user-select:none}
 uz-irb .exception,uz-irb .exception strong,uz-irb .tok-error{color:var(--error)}
@@ -55,6 +56,17 @@ uz-irb .mirror,uz-irb textarea{margin:0;padding:0;border:0;font:inherit;letter-s
 uz-irb .mirror{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 uz-irb textarea{display:block;position:relative;width:100%;background:transparent;color:transparent;caret-color:var(--fg);outline:none;resize:none}
 uz-irb textarea::placeholder{color:var(--muted)}
+uz-irb .screen{cursor:text;scrollbar-width:thin}
+uz-irb .screen .prompt{background:none;box-shadow:none;padding:0;gap:1ch;margin-top:8px}
+uz-irb .screen .prefix{max-height:none}
+uz-irb .screen .edit-box:has(textarea:enabled:placeholder-shown)::after{
+  content:"";position:absolute;left:0;top:.15em;width:1ch;height:1.15em;
+  border:2px solid var(--muted);box-sizing:border-box;pointer-events:none
+}
+uz-irb .screen .edit-box:focus-within::after{background:var(--fg);border-color:var(--fg)}
+uz-irb .screen textarea:placeholder-shown{caret-color:transparent}
+uz-irb:not([data-state=idle]) .screen .prompt:has(textarea:placeholder-shown){opacity:0}
+uz-irb[data-input=terminal] .hint{display:none}
 uz-irb .run{background:var(--accent);color:var(--on-accent)}
 uz-irb button.run:enabled:hover{color:var(--on-accent);filter:brightness(1.1)}
 uz-irb .completion{position:absolute;width:min(680px,94%);background:var(--surface);border:2px solid var(--rule);box-shadow:0 10px 36px #0003;border-radius:var(--irb-radius);font:24px/1.35 var(--mono);overflow:hidden;z-index:1}

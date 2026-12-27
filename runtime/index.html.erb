@@ -33,7 +33,7 @@
     <% if component["display"] == "footer" %>
     <div class="meter" data-uzume="spectrogram" data-trigger="<%= component["trigger"] %>"></div>
     <% else %>
-    <button class="launcher" data-trigger="<%= component["trigger"] %>" data-uzume="<%= component["type"] %>" data-life="<%= component["lifecycle"] %>"><kbd><%= component["trigger"].upcase %></kbd> <%= component["type"] == "irb" ? "IRB" : "Spectrum" %></button>
+    <button class="launcher" data-trigger="<%= component["trigger"] %>" data-uzume="<%= component["type"] %>" data-life="<%= component["lifecycle"] %>"<% if component["input"] %> data-input="<%= component["input"] %>"<% end %>><kbd><%= component["trigger"].upcase %></kbd> <%= component["type"] == "irb" ? "IRB" : "Spectrum" %></button>
     <% end %>
     <% end %>
     <button id="prev" aria-label="前へ">←</button>

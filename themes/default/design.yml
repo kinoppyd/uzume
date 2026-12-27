@@ -4,6 +4,7 @@ wrap: true
 header: auto
 decoration: none
 zoom: true
+irb-input: terminal
 prompt: "picoruby>"
 continuation: "|"
 tokens:

@@ -56,8 +56,32 @@ class ComponentsTest < Minitest::Test
     assert_equal "columns", build(text).manifest[:frames].first[:layout]
   end
 
+  def test_irb_input_modes
+    html = build(<<~MD).render.files.fetch("index.html")
+      ---
+      design:
+        irb-input: field
+      globals:
+        - component: picoruby-irb
+          trigger: i
+          input: terminal
+      ---
+      # Demo
+
+      ::: irb
+      input: field
+      :::
+    MD
+    assert_includes html, '&quot;irb-input&quot;:&quot;field&quot;'
+    assert_includes html, 'data-uzume="irb" data-life="destroy" data-input="field"'
+    assert_includes html, 'data-trigger="i" data-uzume="irb" data-life="destroy" data-input="terminal"'
+    assert_raises(Uzume::Error) { build("---\ndesign: {irb-input: invalid}\n---\n# Demo") }
+  end
+
   def test_bad_configurations_report_errors
     ["# test\n::: irb\nfoo: 1\n:::",
+     "text\n::: irb\ninput: invalid\n:::",
+     "text\n::: spectrogram\ninput: terminal\n:::",
      "text\n::: irb\nlifecycle: unknown\n:::",
      "text\n::: spectrogram\nsource: file\n:::",
      "text\n::: spectrogram\nid: 123\n:::",
@@ -67,6 +91,7 @@ class ComponentsTest < Minitest::Test
       assert_equal 2, error.line
     end
     ["[{component: irb, trigger: ArrowRight}]",
+     "[{component: irb, trigger: i, input: invalid}]",
      "[{component: irb, trigger: i}, {component: irb, trigger: I}]",
      "[{component: nope, trigger: x}]"].each do |globals|
       assert_raises(Uzume::Error) { build("---\nglobals: #{globals}\n---\n# Title") }

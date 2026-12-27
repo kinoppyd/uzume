@@ -38,12 +38,15 @@ try {
   assert.equal(page.workers().length,0);
   await key('i');
   await ready();
+  assert.equal(await active.getAttribute('data-input'),'terminal');
+  assert.equal(await active.locator('.run').isVisible(),false);
+  assert.ok(await editor.evaluate(el=>el===document.activeElement));
   await evaluate('a = 21','⇒ 21');
   await evaluate('a * 2','⇒ 42');
   await editor.fill('a +');
   await key('Enter');
   await page.waitForFunction(()=>document.activeElement.value.includes('\n'));
-  await active.locator('.run').click();
+  await key('Control+Enter');
   await active.locator('.exception').filter({hasText:'SyntaxError'}).waitFor();
   await ready();
   await evaluate('puts "Uzume"; a+2','⇒ 23');
@@ -54,12 +57,31 @@ try {
   await key('ArrowRight');
   await at('console/first');
   await ready();
+  await active.locator('.screen').click();
+  await page.keyboard.type('6 * 7');
+  await key('Enter');
+  await active.locator('.result').filter({hasText:'⇒ 42'}).waitFor();
+  assert.ok(await active.evaluate(el=>{
+    const result=el.querySelector('.result').getBoundingClientRect();
+    const prompt=el.querySelector('.prompt').getBoundingClientRect();
+    return prompt.top>=result.bottom-1 && prompt.top-result.bottom<result.height;
+  }));
   await evaluate('a',/(NoMethod|Name)Error/);
   await active.locator('.clear').click();
   assert.equal(await active.locator('.log').textContent(),'');
   await evaluate('a = [1, 2, 3]','⇒ [1, 2, 3]');
   await evaluate('a.map { |n| n * 2 }','⇒ [2, 4, 6]');
   if(process.env.CAPTURE) await page.screenshot({path:'tmp/live-irb.png'});
+  await evaluate('(1..200).to_a',/200\s*\]/);
+  const screen=active.locator('.screen');
+  assert.ok(await screen.evaluate(el=>el.scrollTop>0 && el.scrollHeight-el.scrollTop-el.clientHeight<4));
+  await screen.evaluate(el=>el.scrollTop=0);
+  await page.waitForFunction(()=>!document.querySelector('uz-irb').follow);
+  await page.keyboard.type('a.si');
+  await active.locator('.completion [role=option]').filter({hasText:'size'}).first().waitFor();
+  assert.ok(await screen.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight<4));
+  await key('Escape');
+  await editor.fill('');
   await key('Escape');
   await key('ArrowRight');
   await at('console/next');
@@ -132,6 +154,29 @@ try {
   await page.click('#stop-mics');
   assert.equal(await page.evaluate(()=>testTrack.readyState),'ended');
   console.log('PASS permission refusal, persistent microphone and remote stop');
+  await writeFile(deck,`---
+design:
+  irb-input: field
+globals:
+  - component: irb
+    trigger: i
+    input: terminal
+---
+# Field
+
+::: irb
+:::
+`);
+  await page.waitForSelector('uz-irb[data-input=field]');
+  await ready();
+  await editor.fill('21 + 21');
+  await active.locator('.run').click();
+  await active.locator('.result').filter({hasText:'⇒ 42'}).waitFor();
+  await key('Escape');
+  await key('i');
+  await ready();
+  assert.equal(await active.getAttribute('data-input'),'terminal');
+  console.log('PASS optional separate input field');
   assert.deepEqual(errors,[]);
 } catch (e) {
   if (browser) console.error((await browser.contexts()[0].pages()[0].locator("body").innerText()).slice(-800));

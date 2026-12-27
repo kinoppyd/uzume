@@ -11,6 +11,7 @@ module Uzume
         end
       end
       {"scheme"=>%w[light dark auto], "header"=>%w[auto none language file both],
+       "irb-input"=>%w[terminal field],
        "decoration"=>%w[none frame], "decorate"=>%w[none frame],
        "crop"=>%w[auto contain cover], "position"=>%w[left center right top bottom]}.each do |key, choices|
         if attrs.key?(key) && !choices.include?(attrs[key])
