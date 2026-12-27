@@ -178,6 +178,8 @@
       this.warning.hidden=true;
       this.warning.title='';
       this.setState('boot','起動中…');
+      // Allow typing as soon as the terminal opens, even while WASM is loading.
+      if(this.terminal)this.editor.disabled=false;
       super.start();
     }
     restart(){
@@ -204,12 +206,18 @@
       this.setState('idle','待機中');
       if(this.wantsFocus && this.isConnected)this.focusInput();
       this.wantsFocus=false;
-      if(this.editor.value)this.edit();
+      if(this.editor.value){
+        const pending=this.isConnected && this.pendingEnter;
+        this.edit();
+        this.pendingEnter=pending;
+      }
     }
     dispose(){
       super.dispose();
       clearInterval(this.elapsed);
       this.busy=false;
+      this.pendingEnter=false;
+      this.queue='';
       this.run.disabled=this.editor.disabled=true;
       this.hideMenu();
     }
@@ -319,7 +327,12 @@
       if(e.isComposing||e.keyCode===229)return;
       const el=this.editor, key=e.key;
       if(e.ctrlKey&&key.toLowerCase()==='l'){e.preventDefault();this.clear();return}
-      if(key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();this.submit();return}
+      if(key==='Enter'&&(e.ctrlKey||e.metaKey)){
+        e.preventDefault();
+        if(!this.ready && el.value.trim())this.pendingEnter='force';
+        else this.submit();
+        return;
+      }
       if(!this.menu.hidden){
         if(key==='Escape'){e.preventDefault();e.stopPropagation();this.hideMenu();return}
         if(key==='Tab'||key==='Enter'&&this.selected>=0&&!e.shiftKey){
@@ -352,7 +365,7 @@
     enter(){
       const queued=this.queue;
       this.queue='';
-      if(this.analysis?.open)this.newline();else this.submit();
+      if(this.analysis?.open && this.pendingEnter!=='force')this.newline();else this.submit();
       if(queued){
         this.editor.setRangeText(queued,this.editor.selectionStart,this.editor.selectionEnd,'end');
         this.edit();

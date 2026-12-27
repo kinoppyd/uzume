@@ -36,8 +36,19 @@ try {
   await page.goto(url);
   await page.waitForSelector('#stage[data-ready=true]');
   assert.equal(page.workers().length,0);
+  const boot=Promise.withResolvers();
+  await page.route('**/irb.rb',async route=>{
+    await boot.promise;
+    await route.continue();
+  },{times:1});
   await key('i');
+  assert.equal(await active.getAttribute('data-state'),'boot');
+  await page.keyboard.type('12 + 3');
+  await key('Enter');
+  assert.equal(await editor.inputValue(),'12 + 3');
+  boot.resolve();
   await ready();
+  await active.locator('.result').filter({hasText:'⇒ 15'}).waitFor();
   assert.equal(await active.getAttribute('data-input'),'terminal');
   assert.equal(await active.locator('.run').isVisible(),false);
   assert.ok(await editor.evaluate(el=>el===document.activeElement));

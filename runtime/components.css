@@ -65,7 +65,7 @@ uz-irb .screen .edit-box:has(textarea:enabled:placeholder-shown)::after{
 }
 uz-irb .screen .edit-box:focus-within::after{background:var(--fg);border-color:var(--fg)}
 uz-irb .screen textarea:placeholder-shown{caret-color:transparent}
-uz-irb:not([data-state=idle]) .screen .prompt:has(textarea:placeholder-shown){opacity:0}
+uz-irb:is([data-state=running],[data-state=failed]) .screen .prompt:has(textarea:placeholder-shown){opacity:0}
 uz-irb[data-input=terminal] .hint{display:none}
 uz-irb .run{background:var(--accent);color:var(--on-accent)}
 uz-irb button.run:enabled:hover{color:var(--on-accent);filter:brightness(1.1)}
