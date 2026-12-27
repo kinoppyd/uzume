@@ -59,6 +59,7 @@ try {
   assert.equal(await phone.locator('article').count(),0);
   assert.equal(await post('nＧ'),422);
   assert.equal(await post('あ'.repeat(41)),422);
+  await page.emulateMedia({reducedMotion:'no-preference'});
   const msg='<img src=x onerror=alert(1)>';
   await phone.fill('textarea',msg);
   await phone.click('button');
@@ -67,6 +68,44 @@ try {
   assert.equal(await page.locator('#messages img').count(),0);
   assert.equal(await post('spam'),429);
   console.log('PASS anonymous form, privilege separation, rate limit, NG, plain text');
+  assert.equal(await page.inputValue('#comment-mode'),'overlay');
+  const travel=await page.locator('#messages p').evaluate(el=>{
+    const animation=el.getAnimations()[0];
+    animation.pause();
+    const duration=animation.effect.getTiming().duration;
+    const slide=document.querySelector('#stage').getBoundingClientRect();
+    const positions=[0,.5,1].map(fraction=>{
+      animation.currentTime=duration*fraction;
+      const box=el.getBoundingClientRect();
+      return [box.left,box.right];
+    });
+    return {positions,left:slide.left,right:slide.right,duration};
+  });
+  const [enter,middle,exit]=travel.positions;
+  assert.equal(travel.duration,10000);
+  assert.ok(Math.abs(enter[0]-travel.right)<1 && Math.abs(exit[1]-travel.left)<1);
+  assert.ok(enter[0]>middle[0] && middle[0]>exit[0]);
+  // Deliver a burst without waiting for the anonymous form's posting interval.
+  await page.evaluate(()=>{
+    for(const message of ['短い投稿','長い投稿です。\n次の行も同じ列に流します']){
+      const data=JSON.stringify({message,slide_id:'loop',step_id:'first'});
+      window.presenterSocket.dispatchEvent(new MessageEvent('message',{data}));
+    }
+  });
+  const rowsOnScreen=page.locator('#messages p');
+  assert.equal(await rowsOnScreen.count(),2);
+  assert.equal(await rowsOnScreen.first().textContent(),'短い投稿');
+  const boxes=await rowsOnScreen.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()).sort((a,b)=>a.y-b.y));
+  assert.ok(boxes[0].bottom<=boxes[1].top);
+  await page.selectOption('#comment-mode','side');
+  assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations().length),0);
+  await page.selectOption('#comment-mode','off');
+  assert.ok(await page.isHidden('#comments'));
+  await page.selectOption('#comment-mode','overlay');
+  assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations().length),1);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations().length),0);
+  console.log('PASS live right-to-left travel, row limit, mode changes and reduced motion');
   await page.keyboard.press('ArrowRight');
   await page.waitForURL('**/#loop/braces');
   assert.equal(await page.locator('#messages p').count(),0);
@@ -107,6 +146,9 @@ try {
   await page.selectOption('#comment-mode','off');
   assert.ok(await page.isHidden('#comments'));
   await page.selectOption('#comment-mode','overlay');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  assert.equal(await page.locator('#messages p').evaluate(el=>el.getAnimations().length),0);
+  await page.emulateMedia({reducedMotion:'reduce'});
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#messages p').count(),0);
   await page.keyboard.press('ArrowLeft');

@@ -418,6 +418,8 @@ bin/uzume present examples/advanced/deck.md --port 3005
 
 [運用手順](live/README.md)に沿って、匿名の投稿画面と登壇画面を別々に開きます。ローカル検証は `npm run live:dev`、ルーム作成は `bin/uzume live start`、登壇は `bin/uzume present --live`、終了と記録取得は `bin/uzume live close` です。接続設定を先に行ってください。
 
+登壇中はコメントがスライドの右から左へ流れます。画面下のメニューでサイドバーや非表示に切り替えられます。公開後の再生はサイドバーが既定で、固定表示と非表示も選べます。
+
 [サンプルの記録](examples/comments/reviewed.json)で公開後の再生だけを試すこともできます。コメントサービスへの接続は不要です。
 
 ```sh
