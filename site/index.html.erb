@@ -86,6 +86,13 @@
       <nav aria-label="パンくず"><a href="index.html#features">機能一覧</a> / <%= GROUPS.find { |_, ids| ids.include?(slug) }.first %></nav>
       <h1><%= h(title) %></h1>
       <p><%= h(hint) %></p>
+      <% if (group = DEMO_GROUPS[slug]) -%>
+        <nav class="example-links" aria-label="デモを選択">
+          <% group.each do |name, (label, _)| -%>
+            <a href="#<%= demo_id(name) %>"><%= h(label) %></a>
+          <% end -%>
+        </nav>
+      <% end -%>
     </div>
     <% if slug == "layouts" -%>
       <label class="chooser">レイアウトを選択
@@ -96,7 +103,17 @@
         </select>
       </label>
     <% end -%>
-    <%= showcase(demo, title) %>
+    <% if group -%>
+      <% group.each do |name, (label, desc)| -%>
+        <section class="demo-section" id="<%= demo_id(name) %>">
+          <h2><%= h(label) %></h2>
+          <p><%= h(desc) %></p>
+          <%= showcase(demo_id(name), label) %>
+        </section>
+      <% end -%>
+    <% else -%>
+      <%= showcase(demo, title) %>
+    <% end -%>
     <% if slug == "comments" -%>
       <p class="hint">このデモはブラウザ内での表示体験です。投稿サービスへの送信や記録は行いません。</p>
     <% elsif %w[settings pdf cli layout].include?(slug) -%>

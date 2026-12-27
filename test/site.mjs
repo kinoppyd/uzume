@@ -169,7 +169,7 @@ try {
   await page.setViewportSize({width:375,height:840});
   for (const href of urls) {
     await page.goto(href);
-    const panel = page.locator('.feature .showcase');
+    const panel = page.locator('.feature .showcase').first();
     const example = panel.frameLocator('iframe');
     await example.locator('#stage[data-ready]').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375, href);
@@ -254,7 +254,32 @@ try {
       await field.locator('.run').click();
       await field.locator('.result').filter({hasText:'42'}).waitFor();
     }
-    if (id === 'guide-microphone') await page.waitForFunction(() => window.testTrack.readyState === 'ended');
+    if (id === 'guide-microphone') {
+      await page.waitForFunction(() => window.testTrack.readyState === 'ended');
+      await page.click('.example-links a[href="#guide-microphone-footer"]');
+      const footer = page.locator('[data-deck="guide-microphone-footer"]');
+      const preview = footer.frameLocator('iframe');
+      await preview.locator('#stage[data-ready]').waitFor();
+      const draft = footer.locator('textarea');
+      const source = await readFile('site/demos/microphone-footer.md','utf8');
+      assert.equal(await draft.inputValue(), source);
+      await draft.fill(source.replace(/^# /m, '# 編集したフッター '));
+      await preview.locator('article:visible h1').filter({hasText:'編集したフッター'}).waitFor();
+      const meter = preview.locator('footer uz-spectrogram');
+      const bar = meter.locator('.plot button:enabled');
+      await bar.click();
+      await preview.locator('footer uz-spectrogram[data-active]').waitFor({state:'attached'});
+      await meter.evaluate(el => window.parent.footerTrack = el.stream.getTracks()[0]);
+      await footer.locator('.next').click();
+      assert.equal(await footer.locator('output').textContent(), '2 / 2');
+      assert.equal(await meter.evaluate(el => el.stream.getTracks()[0] === window.parent.footerTrack), true);
+      assert.equal(await page.evaluate(() => window.footerTrack.readyState), 'live');
+      assert.equal(await panel.locator('output').textContent(), '2 / 2');
+      assert.equal(await editor.inputValue(), before.replace(/^# /m, '# 編集版 '));
+      await panel.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollTo(0,0));
+      await page.waitForFunction(() => window.footerTrack.readyState === 'ended');
+    }
     if (id === 'guide-replay') await example.getByText('当たった！').waitFor();
     if (id === 'guide-pdf') assert.match(await page.innerText('.frame-info'), /PDFでは省略/);
     if (id === 'guide-settings') {

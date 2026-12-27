@@ -51,7 +51,7 @@ module Uzume
       },
       "site/features.md" => {
         "置換・削除・リセット" => ["replace", "置換・削除・リセット", "同じ場所の数式を入れ替え、削除してから、ページ全体を更新します。"],
-        "マイク入力" => ["microphone", "マイクと周波数バー", "「マイクを開始」を押して入力を許可すると、声に合わせてバーが動きます。"],
+        "マイク入力" => ["microphone", "マイクと周波数バー", "声に合わせて動くバーを、スライド内と全ページ共通のフッターで試せます。"],
         "登壇" => ["present", "ブラウザで登壇する", "スライドをクリックし、Space で進み、Home と End で最初と最後へ移動できます。"]
       },
       "live/README.md" => {
@@ -70,6 +70,12 @@ module Uzume
       "公開する" => %w[publish pdf settings site]
     }.freeze
     ORDER = GROUPS.values.flatten.freeze
+    DEMO_GROUPS = {
+      "microphone" => {
+        "microphone" => ["スライド内に表示", "「マイクを開始」を押して入力を許可してください。次のページに進むとマイクは停止します。"],
+        "microphone-footer" => ["フッターにグローバル表示", "スライド下端の点列を押すと、ページをめくってもマイク入力が続きます。もう一度押すと停止します。"]
+      }
+    }.freeze
     START_PAGES = {"demo"=>"steps", "advanced"=>"story", "live"=>"console", "motion"=>"loop"}.freeze
     COMMENT_FILES = {"motion"=>"examples/comments/reviewed.json", "guide-replay"=>"site/demos/replay.json",
                      "guide-comments"=>"site/demos/comments.json"}.freeze
@@ -115,8 +121,10 @@ module Uzume
       GUIDES.each { |file, headings| guide(file, headings) }
       ORDER.each do |slug|
         next if slug == "layouts" # The 23-layout reference already has a dedicated deck.
-        path = slug == "images" ? "examples/design/images.md" : "site/demos/#{slug}.md"
-        deck(stage, demo_id(slug), path)
+        demo_names(slug).each do |name|
+          path = name == "images" ? "examples/design/images.md" : "site/demos/#{name}.md"
+          deck(stage, demo_id(name), path)
+        end
       end
       packed = File.join(Uzume.root, "site/packed-editor")
       if File.directory?(packed)
@@ -131,7 +139,10 @@ module Uzume
       search = ORDER.map do |slug|
         title, hint, html = @sections.fetch(slug)
         body = CGI.unescapeHTML(html.gsub(/<[^>]+>/, " "))
-        [slug, title, [hint, body, *@sources.fetch(demo_id(slug))].join(" ").gsub(/\s+/, " ")]
+        sources = demo_names(slug).flat_map do |name|
+          [*DEMO_GROUPS.dig(slug, name), *@sources.fetch(demo_id(name))]
+        end
+        [slug, title, [hint, body, *sources].join(" ").gsub(/\s+/, " ")]
       end
       File.write(File.join(stage, "search.js"), "const guideIndex = #{JSON.generate(search)};\n")
       # Index plain code before Shiki inserts tags between tokens. Paint all guides in one pass.
@@ -148,6 +159,10 @@ module Uzume
 
     def template(name)
       ERB.new(File.read(File.join(Uzume.root, "site/#{name}.html.erb")), trim_mode: "-")
+    end
+
+    def demo_names(slug)
+      DEMO_GROUPS[slug]&.keys || [slug]
     end
 
     def demo_id(slug)

@@ -21,19 +21,26 @@ class SiteTest < Minitest::Test
       pages = Uzume::Site::ORDER
       assert_equal pages.sort, Uzume::Site::GUIDES.values.flat_map { |items| items.values.map(&:first) }.sort
       assert_equal pages.size + 2, Dir[File.join(out, "*.html")].size
-      demos = pages.map do |id|
+      demos = pages.flat_map do |id|
         assert_includes home, %(href="#{id}.html")
         html = File.read(File.join(out, "#{id}.html"))
-        assert_equal 1, html.scan(/<iframe /).size, id
-        assert_equal 1, html.scan(/<textarea /).size, id
+        count = id == "microphone" ? 2 : 1
+        assert_equal count, html.scan(/<iframe /).size, id
+        assert_equal count, html.scan(/<textarea /).size, id
         assert_includes html, 'src="editor.js"'
         assert_includes html, %(href="#{id}.html" aria-current="page")
-        demo = html[/data-deck="([^"]+)"/, 1]
-        manifest = JSON.parse(File.read(File.join(out, "decks", demo, "manifest.json")))
-        assert_operator manifest["frames"].length, :>=, 2, id
-        demo
+        ids = html.scan(/data-deck="([^"]+)"/).flatten
+        assert_equal count, ids.size, id
+        ids.each do |demo|
+          manifest = JSON.parse(File.read(File.join(out, "decks", demo, "manifest.json")))
+          assert_operator manifest["frames"].length, :>=, 2, demo
+        end
       end
       assert_equal demos.uniq, demos
+      footer = File.join(out, "decks", "guide-microphone-footer")
+      assert_equal "footer", JSON.parse(File.read(File.join(footer, "manifest.json"))).dig("globals", 0, "display")
+      assert_equal File.read(File.join(Uzume.root, "site/demos/microphone-footer.md")), File.read(File.join(footer, "deck.md"))
+      assert_includes File.read(File.join(out, "search.js")), "声を出してみよう"
       assert_includes File.read(File.join(out, "syntax.html")), "+++ replace(snippet)"
       assert_includes File.read(File.join(out, "motion.html")), "::: timeline"
       assert_includes File.read(File.join(out, "irb.html")), "::: irb"

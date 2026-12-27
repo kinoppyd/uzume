@@ -101,8 +101,10 @@ h3{font-size:22px;margin:10px 0}
 .example-links{display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--secondary);font-size:14px;font-weight:650}
 .example-links a{border-bottom:1px solid var(--outline)}
 #gallery article{margin-top:54px}
-#gallery h2{font-size:26px;margin:4px 0 6px}
-#gallery p{font-size:15px;margin-bottom:18px;color:var(--secondary)}
+.feature-heading .example-links{margin-top:12px}
+.demo-section{margin-top:36px}
+#gallery h2,.demo-section h2{font-size:26px;margin:4px 0 6px}
+#gallery p,.demo-section>p{font-size:15px;margin-bottom:18px;color:var(--secondary)}
 .demo .source{display:flex;flex-direction:column;contain:size}
 .demo .filename{flex:none;padding:0 16px;gap:8px}
 .filename [data-source]{margin-left:auto;font-size:13px}
@@ -197,7 +199,7 @@ dialog input::placeholder{color:var(--muted)}
   .demo .source{height:280px}
   [data-deck=intro] .source{height:340px}
   #gallery article{margin-top:36px}
-  #gallery h2{font-size:22px}
+  #gallery h2,.demo-section h2{font-size:22px}
 }
 @media(max-width:600px){
   .catalog{columns:1}
