@@ -16,7 +16,9 @@ Apple SiliconのMac向けに[Spinel版のビルド・使い方](native/README.md
 
 ## まず動かす
 
-このプロジェクトのルートで実行します。検証環境はmacOS arm64、Ruby 4.0.2、Bundler 4、Node.js 24、Chrome 159です。開発版では原稿の解析にもNode.jsが必要です。npmでShiki、parse5、PicoRuby、Prism、Tree-sitter、Webフォント、描画とテストに使うPlaywrightを導入します。
+このプロジェクトのルートで実行します。ローカル開発とGitHub Actionsでは、`.ruby-version` に指定したRubyを使います。miseを使う場合は `mise install ruby@$(cat .ruby-version)` でインストールできます。`ruby -v` でバージョンを確認してください。
+
+検証環境はmacOS arm64、Bundler 4、Node.js 24、Chrome 159です。開発版では原稿の解析にもNode.jsが必要です。npmでShiki、parse5、PicoRuby、Prism、Tree-sitter、Webフォント、描画とテストに使うPlaywrightを導入します。
 
 ```sh
 bundle install

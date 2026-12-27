@@ -97,7 +97,7 @@ CLI全体のAOT化は未完了です。[Spinelの制約と再現手順](spinel-n
 
 ## ビルドする
 
-開発環境にはRuby 4.0.2と標準ライブラリのriドキュメント、Node.js 24.13.1、Xcode Command Line Tools、Spinelが必要です。Phase 0の検証済みリビジョンは `a3b6d01144c6698473e4998a52c2ac44b343a75a` です。以下はリポジトリのルートで実行します。
+開発環境にはリポジトリの `.ruby-version` で指定したRubyと標準ライブラリのriドキュメント、Node.js 24.13.1、Xcode Command Line Tools、Spinelが必要です。Phase 0の検証済みリビジョンは `a3b6d01144c6698473e4998a52c2ac44b343a75a` です。以下はリポジトリのルートで実行します。
 
 ```sh
 bundle install
