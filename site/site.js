@@ -82,18 +82,13 @@ function bindShowcase(panel) {
     };
     if (select) select.onchange = () => win.showFrame(select.selectedIndex, true);
     if (form) {
+      const post = win.uzume.previewComments();
       form.querySelector('button').disabled = false;
       form.onsubmit = event => {
         event.preventDefault();
         const input = form.querySelector('input');
         if (!input.value.trim()) return;
-        const messages = win.document.querySelector('#messages');
-        const row = win.document.createElement('p');
-        row.textContent = input.value.trim();
-        messages.append(row);
-        if (messages.childElementCount > 5) messages.firstChild.remove();
-        messages.parentElement.scrollTop = messages.parentElement.scrollHeight;
-        win.setTimeout(() => row.remove(), 10000);
+        post(input.value.trim());
         input.value = '';
       };
     }

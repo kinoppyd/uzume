@@ -224,10 +224,14 @@ try {
     if (id === 'guide-images') assert.ok(await example.locator('img').first().evaluate(img => img.naturalWidth > 0));
     if (id === 'guide-code') await example.locator('samp.marked i').first().waitFor();
     if (id === 'guide-comments') {
+      assert.equal(await example.locator('#comment-mode').inputValue(), 'overlay');
+      await page.emulateMedia({reducedMotion:'no-preference'});
       const text = '試してみます <b>test</b>';
       await page.fill('#try-comment input', text);
       await page.click('#try-comment button');
       assert.equal(await example.locator('#messages p').textContent(), text);
+      assert.equal(await example.locator('#messages p').evaluate(el => getComputedStyle(el).animationName), 'comment-scroll');
+      await page.emulateMedia({reducedMotion:'reduce'});
     }
     if (id === 'guide-replay') await example.getByText('紫かな？').waitFor();
     if (id === 'guide-microphone') {
