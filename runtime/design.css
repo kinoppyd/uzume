@@ -29,7 +29,8 @@ pre:not([data-numbers=false]) samp:before{
 pre:not([data-numbers=false]) samp:before{left:calc(-1 * var(--gutter));right:auto;width:var(--digits);text-align:right}
 [data-scheme=light] pre code i{color:var(--light)}
 [data-scheme=dark] pre code i{color:var(--dark)}
-pre code samp.marked{background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+pre code samp.marked:not(:has(>.morph-mark)),pre code .morph-mark{background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+pre code .morph-mark{position:absolute;inset:0 auto 0 0;pointer-events:none}
 pre[data-focus] samp:not(.marked){opacity:.65}
 pre code samp[data-unit]{display:inline-block;max-width:100%;vertical-align:top}
 .copy-code{position:absolute;right:16px;top:12px;color:var(--fg);background:var(--surface);padding:4px 12px;font:500 22px var(--sans);opacity:0}

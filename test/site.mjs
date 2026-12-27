@@ -65,12 +65,13 @@ try {
   await page.keyboard.press('Escape');
   // Pause on the step event so checks don't race a short animation on slower machines.
   await page.emulateMedia({reducedMotion:'no-preference'});
-  const advance = async (transition, selector) => {
+  const advance = async (transition, selector, inspect) => {
     await intro.locator('#stage').evaluate(() => window.addEventListener('uzume-step', window.Uzume.pause, {once:true}));
     await cover.locator('.next').click();
     const paused = intro.locator('#stage[data-paused] article:visible');
     assert.equal(await paused.evaluate(el => JSON.parse(el.dataset.plan).motion.transition), transition);
     if (selector) assert.ok(await paused.locator(selector).count(), selector);
+    if (inspect) await inspect(paused);
     await paused.evaluate(() => window.Uzume.finish());
   };
   await advance('morph', '[data-unit=char]');
@@ -80,8 +81,26 @@ try {
   const highlighted = intro.locator('article:visible samp.marked');
   assert.equal(await highlighted.textContent(), 'dot_count = rows * cols');
   assert.ok(await highlighted.locator('i').count());
-  await advance('morph', '[data-ast]');
+  await advance('morph', '[data-ast]', async paused => {
+    const colors = await paused.evaluate(frame => {
+      for (const a of document.getAnimations()) a.currentTime=a.effect.getTiming().duration/2;
+      const line=frame.querySelector('samp.marked[data-n="3"]');
+      const expression=line.querySelector('[data-ast]');
+      const mark=line.querySelector('.morph-mark');
+      return {
+        numbers:[...frame.querySelectorAll('samp')].map(el=>el.dataset.n),
+        text:expression.textContent,
+        syntax:new Set([...expression.querySelectorAll('i')].map(el=>getComputedStyle(el).color)).size,
+        marked:getComputedStyle(mark).backgroundColor!=='rgba(0, 0, 0, 0)' &&
+          mark.getBoundingClientRect().right>=expression.getBoundingClientRect().right-1
+      };
+    });
+    assert.deepEqual(colors.numbers,['1','2','3']);
+    assert.equal(colors.text,'rows * cols');
+    assert.ok(colors.syntax>=2 && colors.marked);
+  });
   assert.equal(await highlighted.textContent(), 'puts rows * cols');
+  assert.equal(await intro.locator('.morph-mark, [data-ast]').count(),0);
   await advance('zoom');
   assert.equal(await cover.locator('output').textContent(), '6 / 8');
   const consoleDemo = intro.locator('article:visible uz-irb');

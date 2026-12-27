@@ -13,6 +13,39 @@
   window.toggleMotion=()=>setPaused(!stage.hasAttribute('data-paused'));
   Object.assign(window.Uzume,{pause:()=>setPaused(true),resume:()=>setPaused(false),finish});
   const blocks = frame => [...frame.querySelectorAll('.block:not([inert])')];
+  // Diff offsets count UTF-16 units, including the newlines between <samp> rows.
+  // A move can span several Shiki tokens or end partway through a token.
+  function splitCode(code, moves, side) {
+    const sorted = [...moves].sort((a,b)=>a[side]-b[side]);
+    const copy = code.cloneNode(false);
+    const pieces = [];
+    let offset=0, index=0;
+    for (const row of code.childNodes) {
+      const line = row.nodeName==='SAMP' ? row.cloneNode(false) : copy;
+      if (line!==copy) copy.append(line);
+      for (const token of line===copy ? [row] : row.childNodes) {
+        const text=token.textContent, start=offset;
+        while (offset<start+text.length) {
+          const next=sorted[index];
+          const move=next && offset>=next[side] ? next : null;
+          const boundary=move ? move[side]+move.length : next?.[side] ?? Infinity;
+          const end=Math.min(start+text.length,boundary);
+          let piece=pieces.at(-1);
+          if (!piece || piece.move!==move || piece.span.parentNode!==line) {
+            piece={move,span:document.createElement('span')};
+            pieces.push(piece);
+            line.append(piece.span);
+          }
+          const slice=token.cloneNode(false);
+          slice.textContent=text.slice(offset-start,end-start);
+          piece.span.append(slice);
+          offset=end;
+          if (move && offset===boundary) index++;
+        }
+      }
+    }
+    return {copy,pieces};
+  }
   function snapshot(frame, next) {
     const back=next<window.frameIndex;
     const plan=JSON.parse((back?frame:frames[next]).dataset.plan);
@@ -30,23 +63,20 @@
     const scale = origin.width/stage.offsetWidth;
     const items=blocks(frame).map(el=>{
       const rect = el.getBoundingClientRect();
-      const parent = el.querySelector('pre code');
-      const original = parent && [...parent.childNodes];
+      const code = el.querySelector('pre code');
       const moves = plan.code?.[el.dataset.key]?.moves || [];
-      if (parent && moves.length) parent.textContent=parent.textContent;
-      const code=parent?.firstChild;
-      // Measure text before hiding the frame. Only the common ranges will move.
       const starts = new Map();
-      if (code?.nodeType===Node.TEXT_NODE) {
-        for (const move of moves) {
-          const range = new Range();
-          range.setStart(code,move.from);
-          range.setEnd(code,move.from+move.length);
-          starts.set(move.from,range.getBoundingClientRect());
-        }
+      let outgoing;
+      if (code && moves.length) {
+        const {copy,pieces}=splitCode(code,moves,'from');
+        code.replaceWith(copy);
+        for (const {move,span} of pieces) if (move) starts.set(move.from,span.getBoundingClientRect());
+        copy.replaceWith(code);
+        // Only removed text fades out. The destination already draws the gutter and label.
+        for (const {move,span} of pieces) span.style.visibility=move?'hidden':'visible';
+        outgoing=copy;
       }
-      if(parent && moves.length) parent.replaceChildren(...original);
-      return {el, rect, starts, origin, scale, attrs:el.firstElementChild?.dataset || {}};
+      return {el, rect, starts, outgoing, origin, scale, attrs:el.firstElementChild?.dataset || {}};
     });
     return {items,plan};
   }
@@ -131,45 +161,29 @@
       const code=el.querySelector('pre code');
       const diff=plan.code?.[el.dataset.key];
       if (!code || !diff || !prior.starts.size) return;
-      const original=[...code.childNodes];
-      const text=code.textContent;
       const before=el.getBoundingClientRect();
-      const pieces=[];
-      let reordered=false;
-      const content=document.createDocumentFragment();
-      function append(value,move) {
-        if (!value.trim()) {content.append(value);return}
-        const span=document.createElement('span');
-        span.textContent=value;
-        if (move) {
-          span.dataset.ast=move.kind;
-          span.style.position='relative';
-          pieces.push([span,prior.starts.get(move.from),move.from]);
-        } else {
-          run(span,[{opacity:0},{opacity:0,offset:.55},{opacity:1}],opts);
-        }
-        content.append(span);
-      }
-      let pos=0;
-      for (const m of diff.moves.sort((a,b)=>a.to-b.to)) {
-        if (pieces.length && m.from < pieces.at(-1)[2]) reordered=true;
-        append(text.slice(pos,m.to));
-        append(text.slice(m.to,m.to+m.length),m);
-        pos=m.to+m.length;
-      }
-      append(text.slice(pos));
-      code.replaceChildren(content);
-      group.cleanup.push(()=>code.replaceChildren(...original));
+      const {copy,pieces}=splitCode(code,diff.moves,'to');
+      const moving=pieces.filter(piece=>piece.move);
+      const reordered=moving.some(({move},i)=>i>0 && move.from<moving[i-1].move.from);
+      code.replaceWith(copy);
       const box=el.getBoundingClientRect();
-      if (box.height!==before.height || code.parentElement.scrollWidth>code.parentElement.clientWidth+1) {
-        code.replaceChildren(...original);
+      if (box.height!==before.height || copy.parentElement.scrollWidth>copy.parentElement.clientWidth+1) {
+        copy.replaceWith(code);
         return;
+      }
+      group.cleanup.push(()=>copy.replaceWith(code));
+      for (const {span,move} of pieces) if (!move && span.textContent.trim()) {
+        run(span,[{opacity:0},{opacity:0,offset:.55},{opacity:1}],opts);
       }
       // Project the old glyphs into the new block's local coordinates.
       // The parent already moves and scales, so applying the screen delta
       // directly to each piece would translate it twice.
       const sx=box.width/prior.rect.width, sy=box.height/prior.rect.height;
-      for (const [span,from] of pieces) if (from) {
+      for (const {span,move} of moving) {
+        const from=prior.starts.get(move.from);
+        if (!from) continue;
+        span.dataset.ast=move.kind;
+        span.style.position='relative';
         const to=span.getBoundingClientRect();
         const x=(box.left+(from.left-prior.rect.left)*sx-to.left)/prior.scale;
         const y=(box.top+(from.top-prior.rect.top)*sy-to.top)/prior.scale;
@@ -183,22 +197,32 @@
         path.push({left:'0px',top:'0px'});
         run(span,path,opts);
       }
-      const copy=ghost(prior);
-      const oldCode=copy.querySelector('pre code');
-      oldCode.parentElement.style.background='transparent';
-      oldCode.parentElement.style.boxShadow='none';
-      const oldText=oldCode.textContent;
-      oldCode.replaceChildren();
-      let cursor=0;
-      for (const m of diff.moves.sort((a,b)=>a.from-b.from)) {
-        const hidden=document.createElement('span');
-        hidden.style.visibility='hidden';
-        hidden.textContent=oldText.slice(m.from,m.from+m.length);
-        oldCode.append(oldText.slice(cursor,m.from),hidden);
-        cursor=m.from+m.length;
+      const outgoing=ghost(prior);
+      outgoing.style.visibility='hidden';
+      outgoing.querySelector('pre code').replaceWith(prior.outgoing);
+      const oldLines=prior.outgoing.querySelectorAll('samp');
+      const lines=copy.querySelectorAll('samp');
+      // Keep a disappearing line's number and panel behind it until it fades.
+      for (let i=lines.length;i<oldLines.length;i++) oldLines[i].style.visibility='visible';
+      const pre=copy.parentElement;
+      const height=Math.min(prior.outgoing.parentElement.offsetHeight,el.clientHeight);
+      if (height>pre.offsetHeight) {
+        run(pre,[{minHeight:height+'px'},{minHeight:height+'px',offset:.4},{minHeight:pre.offsetHeight+'px'}],opts);
       }
-      oldCode.append(oldText.slice(cursor));
-      run(copy,[{opacity:1},{opacity:0,offset:.4},{opacity:0}],opts);
+      // The highlighted area changes width independently of the line's text layout.
+      lines.forEach((line,i)=>{
+        const old=oldLines[i];
+        if (!old) return;
+        const from=getComputedStyle(old).opacity, to=getComputedStyle(line).opacity;
+        if (from!==to) run(line,[{opacity:from},{opacity:to}],opts);
+        if (!line.matches('.marked') || !old.matches('.marked') ||
+            old.getClientRects().length!==1 || line.getClientRects().length!==1) return;
+        const mark=document.createElement('span');
+        mark.className='morph-mark';
+        line.prepend(mark);
+        run(mark,[{width:old.offsetWidth+'px'},{width:line.offsetWidth+'px'}],opts);
+      });
+      run(outgoing,[{opacity:1},{opacity:0,offset:.4},{opacity:0}],opts);
     }
     function ghost(item) {
       const clone=item.el.cloneNode(true);

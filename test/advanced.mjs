@@ -64,6 +64,8 @@ try {
     const node=frame.locator('span[data-ast]').filter({hasText:expression});
     assert.equal(await node.textContent(),expression);
     assert.equal(await node.evaluate(el=>el.getAnimations().length),1);
+    assert.ok(await node.locator('i[style*="--light"]').count(),name+' retains highlighted tokens');
+    assert.equal(await frame.locator('samp').count(),name==='ruby'?2:4);
     if(name==='js') {
       const gap=await frame.locator('pre').evaluate(pre=>{
         for (const a of document.getAnimations()) a.currentTime=550;
@@ -75,9 +77,11 @@ try {
     await capture(name,520);
     await prev();
     assert.equal(await node.textContent(),expression);
+    assert.ok(await node.locator('i[style*="--dark"]').count(),name+' retains tokens in reverse');
     await next();
     assert.equal(await frame.locator('pre').textContent(),original);
     assert.equal(await page.locator('[data-ast]').count(),0);
+    assert.equal(await frame.locator('pre code span').count(),0);
   }
   await page.goto(url+'#js/after');
   await page.waitForURL('**/#js/after');
