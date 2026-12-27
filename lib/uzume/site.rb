@@ -134,6 +134,11 @@ module Uzume
         [slug, title, [hint, body, *@sources.fetch(demo_id(slug))].join(" ").gsub(/\s+/, " ")]
       end
       File.write(File.join(stage, "search.js"), "const guideIndex = #{JSON.generate(search)};\n")
+      # Index plain code before Shiki inserts tags between tokens. Paint all guides in one pass.
+      bodies = ORDER.map { |slug| @sections.fetch(slug).last }
+      ORDER.zip(Design.highlight(bodies, guide: true)) do |slug, html|
+        @sections.fetch(slug)[2] = html
+      end
       @showcase = template("showcase")
       page = template("index")
       %w[index gallery].concat(ORDER).each do |slug|

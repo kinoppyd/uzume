@@ -175,6 +175,35 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375, href);
     const id = await panel.getAttribute('data-deck');
     demos.add(id);
+    for (const block of await page.locator('.guide pre code[class^="language-"]').all()) {
+      assert.ok(await block.locator('samp i').count(), href);
+    }
+    if (id === 'guide-cli') {
+      const code = page.locator('.guide pre code.language-sh').first();
+      const command = 'bin/uzume lint my-talk/deck.md --json';
+      const source = await code.textContent();
+      assert.ok(source.includes(command));
+      assert.ok((await readFile(join(out, 'search.js'), 'utf8')).includes(command));
+      const colors = () => code.locator('i').evaluateAll(tokens =>
+        [...new Set(tokens.map(t => getComputedStyle(t).color))]);
+      const darkColors = await colors();
+      await toggle.click();
+      const lightColors = await colors();
+      assert.ok(darkColors.length >= 3 && lightColors.length >= 3);
+      assert.notDeepEqual(lightColors, darkColors);
+      await toggle.click();
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+        value:{writeText(text) { window.copied = text; }}
+      }));
+      await page.locator('.guide pre .copy').first().click();
+      assert.equal(await page.evaluate(() => window.copied), source.trimEnd());
+    }
+    if (id === 'guide-code' || id === 'guide-insert') {
+      const nested = page.locator('.guide pre code.language-markdown samp').filter({
+        hasText:id === 'guide-code' ? '<%= current_user.name %>' : 'a.map { |n| n * 2 }'
+      });
+      assert.ok(await nested.locator('i').count() > 1, id);
+    }
     const deck = join(out, 'decks', id, 'deck.md');
     assert.equal(await panel.locator('code').textContent(), await readFile(deck,'utf8'), id);
     assert.equal(await panel.locator('.line.active').first().getAttribute('data-step'), '0', id);

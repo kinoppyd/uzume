@@ -138,6 +138,11 @@ aside nav{margin-top:12px}
 .guide p,.guide li{line-height:2;color:var(--text)}
 .guide :not(pre)>code{background:var(--inline);border-radius:4px;padding:2px 5px;font-size:.88em}
 .guide pre,#source pre{position:relative;font-size:14px;line-height:1.75;padding:24px 50px 24px 24px;border-radius:10px;overflow:auto;margin:22px 0}
+.guide pre{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.guide pre samp,.guide pre i{font:inherit}
+.guide pre i{color:var(--light)}
+.guide .copy{color:var(--secondary)}
+.guide .copy:not(:disabled):hover{color:var(--red)}
 .guide .copy,#source .copy{position:absolute;right:12px;top:12px}
 table{display:block;overflow:auto;font-size:14px;border-collapse:collapse}
 td,th{padding:11px 16px;border:1px solid var(--line);text-align:left;min-width:115px}

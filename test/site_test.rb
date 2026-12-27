@@ -38,6 +38,13 @@ class SiteTest < Minitest::Test
       assert_includes File.read(File.join(out, "motion.html")), "::: timeline"
       assert_includes File.read(File.join(out, "irb.html")), "::: irb"
       assert_includes File.read(File.join(out, "site.html")), "bin/uzume site"
+      cli = File.read(File.join(out, "cli.html"))
+      shell = cli[%r{<pre><code class="language-sh"[^>]*>(.*?)</code></pre>}m, 1]
+      refute_nil shell
+      assert_operator shell.scan(/--light:(#\w+);--dark:(#\w+)/).uniq.size, :>=, 3
+      command = "bin/uzume lint my-talk/deck.md --json"
+      assert_includes CGI.unescapeHTML(shell.gsub(/<[^>]+>/, "")), command
+      assert_includes File.read(File.join(out, "search.js")), command
       assert_equal 23, File.read(File.join(out, "layouts.html")).scan(/<option value=/).size
       Dir[File.join(out, "*.html")].each do |page|
         html = File.read(page)

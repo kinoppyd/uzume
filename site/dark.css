@@ -6,3 +6,4 @@
   --line:#403a3e;--outline:#60575b;--editor:#100f11;--preview:#2b2022;
   --shadow:0 14px 42px #0003,0 3px 7px #0002
 }
+.guide pre i{color:var(--dark)}
