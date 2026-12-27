@@ -500,10 +500,28 @@
   }
   customElements.define('uz-irb',RubyConsole);
 
-  // A persistent panel may be off screen. Keep a global stop control visible.
+  // Include pending permission requests so stopping a deck also cancels a late grant.
   const mics = new Set();
+  const micControls = document.querySelector('#mic-controls');
   const stopMics = document.querySelector('#stop-mics');
-  stopMics.onclick = () => mics.forEach(mic=>mic.stop());
+  const micNotice = document.querySelector('#mic-notice');
+  let noticeTimer;
+  function notifyMic(message) {
+    clearTimeout(noticeTimer);
+    micNotice.textContent = message;
+    noticeTimer = setTimeout(()=>micNotice.textContent='',2200);
+  }
+  function updateMicControls() {
+    // A single visible meter already indicates activity. Keep other inputs discoverable.
+    const active = [...mics].filter(mic=>mic.stream);
+    micControls.hidden = !active.length || (active.length===1 && active[0].footer && active[0].canvas.getClientRects().length>0);
+    if (micControls.hidden) micControls.open = false;
+  }
+  stopMics.onclick = () => {
+    if (!mics.size) return;
+    mics.forEach(mic=>mic.stop());
+    notifyMic('マイクをすべて停止しました');
+  };
   class Spectrogram extends RubyPanel {
     constructor() {
       super();
@@ -517,10 +535,18 @@
       this.status = this.querySelector('small');
       this.button = this.querySelector('button');
       this.canvas = this.querySelector('canvas');
-      this.footer = !!this.closest('.meter');
+      this.footer = this.closest('.meter');
       if (this.footer) {
+        this.querySelector('header').hidden = true;
         this.canvas.width = 1920;
         this.canvas.height = 48;
+        if (document.body.dataset.target==='web' && !window.uzumeStatic) {
+          // A native button keeps taps on the meter out of the deck's touch navigation.
+          this.canvas.replaceWith(this.button);
+          this.button.replaceChildren(this.canvas);
+          this.button.setAttribute('aria-keyshortcuts',this.footer.dataset.trigger);
+          this.setAction('マイクを開始');
+        }
       }
       this.ctx = this.canvas.getContext('2d');
       this.button.onclick = () => {
@@ -532,12 +558,21 @@
       };
       if (window.uzumeStatic) this.onReady(); else this.start();
     }
+    setAction(label) {
+      if (this.footer) {
+        this.button.setAttribute('aria-label',label+'（'+this.footer.dataset.trigger.toUpperCase()+'）');
+      } else this.button.textContent = label;
+    }
+    fail(message) {
+      super.fail(message);
+      if (this.footer) notifyMic(message);
+    }
     focusInput() { this.button.focus({preventScroll:true}); }
     onReady() {
       this.button.disabled = false;
       this.bars=this.peaks=null;
       this.draw();
-      this.button.textContent = 'マイクを開始';
+      this.setAction('マイクを開始');
       this.status.textContent = '停止中';
       this.removeAttribute('data-active');
     }
@@ -546,8 +581,9 @@
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw Error('マイクにはlocalhostまたはHTTPSが必要です');
         this.status.textContent = '許可を待っています';
-        this.button.textContent = 'キャンセル';
+        this.setAction('キャンセル');
         const audio = this.audio = new AudioContext();
+        mics.add(this);
         await audio.resume();
         if (ticket !== this.request) return;
         const stream = await navigator.mediaDevices.getUserMedia({audio:true});
@@ -556,17 +592,17 @@
           return;
         }
         this.stream = stream;
-        mics.add(this);
-        stopMics.hidden = false;
         stream.getAudioTracks()[0].onended = ()=>this.stop();
         const analyser = audio.createAnalyser();
         analyser.fftSize = 2048;
         analyser.smoothingTimeConstant = 0.55;
         audio.createMediaStreamSource(stream).connect(analyser);
         const bins = new Uint8Array(256);
-        this.button.textContent = '停止';
+        this.setAction(this.footer?'マイクを停止':'停止');
         this.status.textContent = '入力中';
         this.dataset.active='';
+        updateMicControls();
+        if (this.footer) notifyMic('マイクを開始しました');
         this.interval = setInterval(()=>{
           if (this.pending) return;
           analyser.getByteFrequencyData(bins);
@@ -578,7 +614,8 @@
         if (ticket !== this.request) return;
         this.stop();
         this.status.textContent = e.name==='NotAllowedError'?'マイクの許可が必要です':e.message;
-        this.button.title=this.status.textContent;
+        if (this.footer) notifyMic(this.status.textContent);
+        else this.button.title=this.status.textContent;
       }
     }
     receive({type,value}) {
@@ -625,7 +662,7 @@
         const x=i*step;
         const band=Math.floor(i/subdivisions), t=(i%subdivisions)/subdivisions;
         const h=sample(this.bars,band,t), peak=sample(this.peaks,band,t);
-        ctx.globalAlpha=h>.015?1:.35;
+        ctx.globalAlpha=h>.015 || this.stream ? 1 : .35;
         if(led){
           for(let k=0;k<=Math.round(h*rows);k++)ctx.fillRect(x,height-4-k*6,w,4);
           if(peak>h+.06)ctx.fillRect(x,height-4-Math.round(peak*rows)*6,w,4);
@@ -663,10 +700,10 @@
       clearInterval(this.interval);
       this.pending = false;
       if (this.ready) clearTimeout(this.watchdog);
+      if (this.footer && this.stream) notifyMic('マイクを停止しました');
       this.stream?.getTracks().forEach(track=>{track.onended=null; track.stop()});
       this.stream = null;
-      mics.delete(this);
-      stopMics.hidden = mics.size === 0;
+      if (mics.delete(this)) updateMicControls();
       this.audio?.close();
       this.audio = null;
       if (this.ready) this.onReady();
@@ -675,7 +712,7 @@
     dispose() {
       this.stop();
       super.dispose();
-      this.button.textContent = '再起動';
+      this.setAction('再起動');
       this.button.disabled = false;
     }
   }
@@ -739,14 +776,11 @@
       if (view.isConnected && !targets.has(key)) leave(locals,key,view);
     }
     for (const [key,holder] of targets) mount(holder,locals,key,holder);
+    if (mics.size) updateMicControls();
   }
   const meters=[...document.querySelectorAll('footer .meter')];
   const globals = new Map();
-  for(const holder of meters){
-    const view=mount(holder,globals,holder.dataset.trigger,holder);
-    view.button.title='マイクの開始・停止 ('+holder.dataset.trigger.toUpperCase()+')';
-    view.button.setAttribute('aria-label',view.button.title);
-  }
+  for(const holder of meters) mount(holder,globals,holder.dataset.trigger,holder);
   function close() {
     if (opened) leave(globals,opened,globals.get(opened));
     opened = null;
@@ -770,7 +804,23 @@
   document.querySelector('#dismiss').onclick = close;
   overlay.onclick = e=>{ if (e.target===overlay) close(); };
   function handleKey(e) {
-    const interactive = opened || e.target.closest?.('uz-irb,uz-spectrogram,video,input,textarea,select,[contenteditable]');
+    if (e.shiftKey && e.key.toLowerCase()==='m' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing &&
+        !e.target.closest?.('input,textarea,select,[contenteditable]')) {
+      e.preventDefault();
+      if (!e.repeat) stopMics.click();
+      return true;
+    }
+    const control=e.target.closest?.('.meter button,#mic-controls button,#mic-controls summary');
+    if (control && e.key==='Escape') {
+      micControls.open=false;
+      document.activeElement.blur();
+      return true;
+    }
+    if (control && (e.key===' ' || e.key==='Enter')) {
+      if (e.repeat) e.preventDefault();
+      return true;
+    }
+    const interactive = opened || (!control && e.target.closest?.('uz-irb,uz-spectrogram,video,input,textarea,select,[contenteditable]'));
     if (interactive) {
       if (e.key==='Escape' && !e.isComposing) {
         e.preventDefault();
@@ -781,7 +831,7 @@
     }
     if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return true;
     const meter=meters.find(el=>el.dataset.trigger===e.key.toLowerCase());
-    if(meter){e.preventDefault();meter.querySelector('button').click();return true}
+    if(meter){e.preventDefault();if(!e.repeat)meter.querySelector('button').click();return true}
     const launcher = launchers.find(b=>b.dataset.trigger===e.key.toLowerCase());
     if (!launcher) return false;
     e.preventDefault();

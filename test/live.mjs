@@ -151,7 +151,8 @@ try {
   await evaluate('7 * 8','⇒ 56');
   console.log('PASS runaway control and restart');
   await key('Escape');
-  await writeFile(deck,source.replace('id: mic','id: mic\nlifecycle: persistent'));
+  await writeFile(deck,source.replace('id: mic','id: mic\nlifecycle: persistent')
+    .replace('globals:', 'globals:\n  - component: spectrogram\n    trigger: v\n    display: footer'));
   await page.waitForSelector('[data-life=persistent]',{state:'attached'});
   await page.waitForSelector('#stage[data-ready=true]');
   await key('ArrowRight');
@@ -162,8 +163,15 @@ try {
   await key('Escape'); await key('ArrowRight');
   await at('end/finish');
   assert.equal(await page.evaluate(()=>testTrack.readyState),'live');
+  await page.locator('.meter button:enabled').waitFor({state:'attached'});
+  await key('v');
+  await page.locator('footer uz-spectrogram[data-active]').waitFor({state:'attached'});
+  await page.locator('footer uz-spectrogram').evaluate(el=>window.footerTrack=el.stream.getTracks()[0]);
+  assert.equal(await page.locator('#stop-mics').isVisible(),false);
+  await page.click('#mic-controls summary');
   await page.click('#stop-mics');
   assert.equal(await page.evaluate(()=>testTrack.readyState),'ended');
+  assert.equal(await page.evaluate(()=>footerTrack.readyState),'ended');
   console.log('PASS permission refusal, persistent microphone and remote stop');
   await writeFile(deck,`---
 design:

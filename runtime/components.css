@@ -1,5 +1,13 @@
 #overlay {position:absolute;inset:0;z-index:10;background:#10121b88;display:grid;place-items:center}
-#stop-mics {position:absolute;right:4%;top:3%;z-index:11;padding:12px 24px;border-radius:50px;background:#aa2b21;color:white;font:600 24px system-ui}
+#mic-notice,#mic-controls{position:absolute;z-index:11;font:600 24px/1.4 var(--sans)}
+#mic-notice,.meter .plot button::after{left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:24px;background:#181619eb;color:white;pointer-events:none}
+#mic-notice{bottom:60px}
+#mic-notice:empty{display:none}
+#mic-controls{top:3%;right:4%}
+#mic-controls summary{display:grid;place-items:center;width:52px;height:52px;margin-left:auto;cursor:pointer;list-style:none}
+#mic-controls summary::-webkit-details-marker{display:none}
+#mic-controls summary::after{content:"";width:16px;height:16px;background:#e13930;border-radius:50%;box-shadow:0 0 0 3px white,0 1px 8px #0005}
+#stop-mics{padding:12px 24px;border-radius:50px;background:#aa2b21;color:white;font:inherit}
 #panel {width:82%;color:white}
 #dismiss {display:block;margin:0 0 16px auto;font-size:26px}
 .launcher {font:600 26px var(--sans);padding:10px 22px}
@@ -84,13 +92,17 @@ uz-spectrogram .plot canvas{inset:0}
 uz-spectrogram button{color:var(--ink)}
 #stage > footer:has(.meter){bottom:56px}
 #stage:has(> footer .meter) ~ #progress{top:0;bottom:auto}
-#stage footer .meter uz-spectrogram{height:auto;overflow:visible;padding:0;color:inherit}
+#stage footer .meter uz-spectrogram{height:0;overflow:visible;padding:0}
 /* The transformed stage is the fixed containing block, independent of footer margins. */
 .meter uz-spectrogram .plot{position:fixed;inset:auto 0 0;height:48px;margin:0;pointer-events:none}
 #stage:has(article:not([hidden])[data-variant=emphasis]) .meter{--accent:var(--on-accent)}
-.meter uz-spectrogram header{padding:0;gap:0}
-.meter header small{position:absolute;clip-path:inset(100%)}
-.meter uz-spectrogram button{color:inherit;background:none;padding:4px;font-size:20px}
-.meter uz-spectrogram[data-active] button{color:var(--accent)}
+.meter .plot button{position:absolute;inset:0;pointer-events:auto;background:none;padding:0;border-radius:0;touch-action:manipulation}
+.meter .plot button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.meter .plot button::after{position:absolute;bottom:calc(100% + 8px);font:600 22px/1.4 var(--sans)}
+.meter .plot button:focus-visible::after{content:attr(aria-label)}
+@media(hover:hover){
+  .meter .plot button:hover::after{content:attr(aria-label)}
+}
+#stage:has(> #mic-notice:not(:empty)) .meter .plot button::after{content:none}
 uz-irb .command [data-continuation]:before{content:attr(data-continuation);display:inline-block;width:calc(var(--prompt-size) - 1ch);margin-right:1ch;text-align:right;font-weight:500;color:var(--accent);user-select:none}
 @media(forced-colors:active){uz-irb .mirror{visibility:hidden}uz-irb textarea{color:CanvasText}}

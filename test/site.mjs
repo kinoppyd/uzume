@@ -382,6 +382,31 @@ try {
   assert.equal(await page.textContent('#source code'), '# もう一つの原稿');
   await page.keyboard.press('Escape');
   assert.equal(page.context().pages().length, 1);
+  const touch = await browser.newPage({hasTouch:true, viewport:{width:900,height:550}});
+  for (const viewer of [page, touch]) {
+    await viewer.goto(url + 'decks/design/index.html');
+    await viewer.locator('#stage[data-ready]').waitFor();
+    const bar = viewer.locator('footer .meter .plot button:enabled');
+    assert.equal(await bar.getAttribute('aria-label'), 'マイクを開始（M）');
+    if (viewer === page) {
+      await bar.hover();
+      assert.notEqual(await bar.evaluate(el => getComputedStyle(el,'::after').content), 'none');
+      await bar.click();
+    } else await bar.tap();
+    await viewer.locator('#mic-notice:text("マイクを開始しました")').waitFor();
+    assert.equal(await bar.getAttribute('aria-label'), 'マイクを停止（M）');
+    if (viewer === page) await viewer.keyboard.press('m');
+    else await bar.tap();
+    await viewer.locator('#mic-notice:text("マイクを停止しました")').waitFor();
+    assert.equal(await viewer.evaluate(() => window.frameIndex), 0);
+  }
+  await touch.close();
+  const bar = page.locator('footer .meter .plot button');
+  await bar.press('Space');
+  await page.locator('#mic-notice:text("マイクを開始しました")').waitFor();
+  await bar.press('Enter');
+  await page.locator('#mic-notice:text("マイクを停止しました")').waitFor();
+  assert.equal(await page.evaluate(() => window.frameIndex), 0);
   assert.deepEqual(errors, []);
   console.log('PASS site: editable intro, 6 independent gallery editors, 32 standalone feature pages, system and preview themes, subpath, navigation, search, sources, layouts, inline examples, IRB, mic teardown and comment replay');
 } finally {

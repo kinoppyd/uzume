@@ -66,7 +66,7 @@ if (document.body.dataset.target==='web') {
   const advance=delta=>window.showFrame(Math.max(0,Math.min(frames.length-1,window.frameIndex+delta)));
   let touch;
   document.addEventListener('touchstart',event=>{
-    touch=event.touches.length===1 && !event.target.closest('button,a,video,img[data-expand],#image-zoom,.component,#overlay,input,textarea,select,#comments')
+    touch=event.touches.length===1 && !event.target.closest('button,a,video,img[data-expand],#image-zoom,.component,#overlay,input,textarea,select,#comments,#mic-controls')
       ? event.touches[0] : null;
   },{passive:true});
   document.addEventListener('touchend',event=>{

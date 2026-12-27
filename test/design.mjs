@@ -35,7 +35,8 @@ try{
   assert.equal(await p.locator('article:visible pre').getAttribute('data-label'),'app/models/pattern.rb');
   await capture('source');
   const meter=p.locator('footer .meter uz-spectrogram');
-  await meter.locator('small:text("停止中")').waitFor();
+  await meter.locator('small:text("停止中")').waitFor({state:'attached'});
+  assert.equal(await meter.locator('button').isVisible(),false);
   for(const viewport of [{width:1280,height:720},{width:1440,height:720},{width:1024,height:768}]){
     await p.setViewportSize(viewport);
     await p.waitForFunction(()=>{
@@ -62,11 +63,43 @@ try{
     },mode);
     assert.deepEqual(edges,[255,255]);
   }
+  const hitBar=async()=>{
+    const rect=await meter.locator('canvas').boundingBox();
+    await p.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+  };
+  await hitBar();
+  assert.equal(await meter.evaluate(el=>!!el.audio),false);
   await key('m');
-  await p.waitForFunction(()=>document.querySelector('footer uz-spectrogram').stream);
-  await meter.locator('button').click();
-  await meter.locator('small:text("停止中")').waitFor();
-  await key('Escape');
+  await p.locator('#mic-notice:text("マイクを開始しました")').waitFor();
+  assert.equal(await p.locator('#mic-controls').isVisible(),false);
+  await hitBar();
+  assert.equal(await meter.evaluate(el=>el.stream.active),true);
+  await key('m');
+  await p.locator('#mic-notice:text("マイクを停止しました")').waitFor();
+  assert.equal(await meter.evaluate(el=>!!el.stream),false);
+  await p.locator('#mic-notice').waitFor({state:'hidden'});
+  await key('m');
+  await p.locator('footer uz-spectrogram[data-active]').waitFor({state:'attached'});
+  await key('Shift+m');
+  assert.equal(await meter.evaluate(el=>!!el.stream),false);
+  assert.equal(await p.textContent('#mic-notice'),'マイクをすべて停止しました');
+  // A permission grant arriving after stop-all must release the track without starting input.
+  await p.evaluate(()=>{
+    navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>{
+      window.grant=()=>resolve({getTracks:()=>[{stop(){window.released=true}}]});
+    });
+  });
+  await key('m');
+  await p.waitForFunction(()=>!!window.grant);
+  await key('Shift+m');
+  await p.evaluate(()=>window.grant());
+  await p.waitForFunction(()=>window.released);
+  assert.equal(await meter.evaluate(el=>!!el.audio),false);
+  await p.evaluate(()=>{
+    navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Denied','NotAllowedError')};
+  });
+  await key('m');
+  await p.locator('#mic-notice:text("マイクの許可が必要です")').waitFor();
   await key('i');
   await ready();
   assert.ok(assets.includes('parser.wasm'));

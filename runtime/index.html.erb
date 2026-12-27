@@ -42,7 +42,11 @@
     <button id="fullscreen" aria-label="全画面" title="全画面">⛶</button>
   </nav>
 </footer>
-<button type="button" id="stop-mics" hidden>● マイクをすべて停止</button>
+<div id="mic-notice" role="status"></div>
+<details id="mic-controls" hidden>
+  <summary aria-label="マイク入力中。停止操作を表示" title="マイク入力中"></summary>
+  <button type="button" id="stop-mics" aria-keyshortcuts="Shift+M">マイクをすべて停止 <kbd>Shift + M</kbd></button>
+</details>
 <div id="overlay" hidden role="dialog" aria-modal="true" aria-label="デモ">
   <div id="panel"><button id="dismiss">閉じる <kbd>Esc</kbd></button></div>
 </div>
