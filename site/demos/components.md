@@ -10,7 +10,7 @@ id: side
 :::
 
 --- {layout=demo}
-# 入力欄を広く使う
+# コンソールを広く使う
 
 ::: irb
 id: wide

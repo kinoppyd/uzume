@@ -56,7 +56,7 @@ puts rows * cols
 --- {#ruby transition=zoom duration=520}
 # その場で実行する
 
-右の欄に `6 * 7` と入力して
+右のIRBで `6 * 7` と入力して
 **Enter** を押してください。
 
 ::: irb

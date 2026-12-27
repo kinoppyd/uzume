@@ -190,13 +190,22 @@ try {
       await mic.evaluate(el => window.parent.testTrack = el.stream.getTracks()[0]);
     }
     if (id === 'guide-irb') {
-      const irb = example.locator('uz-irb:visible');
-      await irb.locator('textarea').fill('6 * 7');
-      await irb.locator('textarea').press('Enter');
+      const irb = example.locator('uz-irb[data-state=idle]:visible');
+      await irb.locator('.screen').click();
+      await page.keyboard.type('6 * 7');
+      assert.equal(await irb.locator('textarea').inputValue(), '6 * 7');
+      await page.keyboard.press('Enter');
       await irb.locator('.result').filter({hasText:'42'}).waitFor();
     }
     await panel.locator('.next').click();
     assert.equal(await panel.locator('.line.active').first().getAttribute('data-step'), '1', id);
+    if (id === 'guide-irb') {
+      await panel.locator('.next').click();
+      const field = example.locator('uz-irb[data-input=field]:visible');
+      await field.locator('textarea').fill('7 * 6');
+      await field.locator('.run').click();
+      await field.locator('.result').filter({hasText:'42'}).waitFor();
+    }
     if (id === 'guide-microphone') await page.waitForFunction(() => window.testTrack.readyState === 'ended');
     if (id === 'guide-replay') await example.getByText('当たった！').waitFor();
     if (id === 'guide-pdf') assert.match(await page.innerText('.frame-info'), /PDFでは省略/);
