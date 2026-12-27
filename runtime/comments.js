@@ -48,7 +48,7 @@
     if(live){visit=crypto.randomUUID();send()}
     else replay();
   }
-  step(location.hash.slice(1));
+  step(location.hash.slice(1) || document.querySelector('#stage').dataset.initialRoute);
   addEventListener('uzume-step',event=>step(event.detail));
   if(!live){
     fetch('comments.json').then(res=>res.json()).then(rows=>{

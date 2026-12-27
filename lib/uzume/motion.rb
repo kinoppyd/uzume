@@ -113,12 +113,16 @@ module Uzume
         previous = current
       end
       return if pairs.empty?
+      diff(pairs).zip(destinations).each do |plan, (info,id)|
+        (info[:code] ||= {})[id] = plan
+      end
+    end
+
+    def self.diff(pairs)
       result, err, status = Open3.capture3("node", File.join(Uzume.root,"tools/diff.mjs"),
                                           stdin_data: JSON.generate(pairs))
       raise Error.new(1, "コード差分を生成できません: #{err.lines.last}") unless status.success?
-      JSON.parse(result).zip(destinations).each do |plan, (info,id)|
-        (info[:code] ||= {})[id] = plan
-      end
+      JSON.parse(result)
     end
   end
 end

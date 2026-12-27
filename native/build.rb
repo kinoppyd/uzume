@@ -8,6 +8,7 @@ require "pathname"
 require "tmpdir"
 require_relative "signing"
 require_relative "assets"
+require_relative "../lib/uzume/site_editor"
 
 # Build-time only. Never modify the installed Ruby, gems or Homebrew files.
 class Distribution
@@ -35,9 +36,12 @@ class Distribution
   end
 
   def stage
-    %w[lib/uzume lib/uzume.rb bin/uzume runtime examples/demo themes/default themes/ruby-terminal tools].each do |name|
+    %w[lib/uzume lib/uzume.rb bin/uzume runtime themes/default themes/ruby-terminal tools
+       site README.md live/README.md examples/demo examples/advanced examples/design
+       examples/layouts examples/live examples/motion examples/comments/reviewed.json].each do |name|
       copy(name, "#{@root}/#{name}")
     end
+    Uzume::SiteEditor.pack("#{@root}/site/packed-editor")
     copy("native/bridge.rb", "#{@root}/bridge.rb")
     copy("native/boot.rb", "#{@root}/boot.rb")
     copy(RbConfig.ruby, "#{@exe}/ruby")
@@ -134,7 +138,7 @@ class Distribution
     # Keep the original relative paths for the relocated executables. The
     # compatibility archive overlays the same private tree only on demand.
     compat = "#{@work}/compat"
-    paths = %w[bin/ruby bin/uzume boot.rb bridge.rb examples gems lib/ruby lib/uzume lib/uzume.rb]
+    paths = %w[bin/ruby bin/uzume boot.rb bridge.rb examples gems lib/ruby lib/uzume lib/uzume.rb site README.md live]
     paths.concat(Dir.glob("lib/libruby*.dylib", base: @root))
     paths.each do |path|
       mkdir_p(File.dirname("#{compat}/#{path}"))

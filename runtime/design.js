@@ -99,13 +99,18 @@
       }
     }
   }
+  let previewScheme;
   function scheme(frame){
     const selected=JSON.parse(frame.dataset.plan).motion.scheme||config.scheme||'light';
-    const value=selected==='auto'?(system.matches?'dark':'light'):selected;
+    const value=selected==='auto'?(previewScheme ?? (system.matches?'dark':'light')):selected;
     document.body.dataset.scheme=stage.dataset.scheme=value;
   }
-  system.addEventListener('change',()=>scheme(frames[window.frameIndex||0]));
-  window.deckDesign={config,activate(frame){
+  const refreshScheme=()=>scheme(frames[window.frameIndex||0]);
+  system.addEventListener('change',refreshScheme);
+  window.deckDesign={config,setPreviewScheme(value){
+    previewScheme=value;
+    refreshScheme();
+  },activate(frame){
     dismiss();
     scheme(frame);
     for(const meter of stage.querySelectorAll('.meter uz-spectrogram'))if(meter.ready&&!meter.audio)meter.draw();

@@ -1,0 +1,5 @@
+[
+  {"slide_id":"quiz","step_id":"ask","offset_ms":700,"message":"紫かな？"},
+  {"slide_id":"quiz","step_id":"ask","offset_ms":2100,"message":"青が多いとどうなる？"},
+  {"slide_id":"quiz","step_id":"reveal","offset_ms":600,"message":"当たった！"}
+]

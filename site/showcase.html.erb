@@ -1,0 +1,34 @@
+<div class="showcase demo<%= " with-comments" if COMMENT_FILES.key?(id) %>" data-deck="<%= id %>" role="group" aria-label="<%= h(title) %>">
+  <div class="source">
+    <div class="filename"><i></i>deck.md
+      <button data-source="<%= id %>">原稿全体</button>
+      <button class="copy" aria-label="原稿をコピー"><svg><use href="#copy"/></svg></button>
+    </div>
+    <div class="editor-body">
+      <pre tabindex="-1" aria-label="<%= h(title) %>の原稿"><code id="source-<%= id %>"><%= lines.join("\n") %>
+</code></pre>
+      <textarea aria-label="Markdown原稿を編集" aria-describedby="edit-status-<%= id %>" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-assets="<%= h(JSON.generate(@assets.fetch(id))) %>"><%= h(@sources.fetch(id).join("\n")) %>
+</textarea>
+    </div>
+    <div class="edit-bar">
+      <span id="edit-status-<%= id %>" class="edit-status" role="status">ここで原稿を編集できます</span>
+      <button type="button" class="reset-source" disabled>元に戻す</button>
+    </div>
+  </div>
+  <div class="preview">
+    <iframe id="<%= id == 'intro' ? 'intro' : "preview-#{id}" %>" src="<%= h(url) %>" title="<%= h(title) %>のプレビュー" loading="<%= id == 'intro' ? 'eager' : 'lazy' %>" allowfullscreen></iframe>
+    <div class="controls">
+      <button class="restart" aria-label="作例をもう一度再生">もう一度</button>
+      <button class="previous" aria-label="前のステップ" disabled><svg><use href="#arrow"/></svg></button>
+      <output aria-live="polite"><%= start+1 %> / <%= frames.size %></output>
+      <button class="next" aria-label="次のステップ" disabled><svg><use href="#arrow"/></svg></button>
+      <button class="expand" aria-label="全画面で表示" hidden><svg><use href="#expand"/></svg></button>
+    </div>
+    <% if id == "guide-comments" -%>
+      <form id="try-comment" autocomplete="off">
+        <input aria-label="試すコメント" placeholder="コメントを入力" maxlength="120" required>
+        <button type="submit" disabled>デモに表示</button>
+      </form>
+    <% end -%>
+  </div>
+</div>

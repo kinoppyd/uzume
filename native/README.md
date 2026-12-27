@@ -11,6 +11,8 @@ Apple SiliconのMac向けに、CLIを `release/uzume` 1ファイルで持ち運�
 ./uzume preview my-talk/deck.md --port 3100
 ```
 
+`./uzume site` で同梱版の記法ガイドと操作できる作例を `dist/site/` に生成できます。ガイド生成は同梱CRubyを使うコマンドです。リポジトリの最新の原稿と説明を反映するには、ソース版の `bin/uzume site` を使うか、バイナリを再ビルドします。
+
 [プレビュー](http://127.0.0.1:3100/)で原稿を確認します。別のターミナルで同じフォルダに移動すると、次の操作もできます。
 
 ```sh

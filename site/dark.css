@@ -1,0 +1,8 @@
+:root{
+  color-scheme:dark;
+  --paper:#161416;--surface:#221f22;--inset:#2c282b;--inline:#363034;
+  --ink:#faf5f1;--text:#e2dcd9;--secondary:#cdc4c0;--muted:#b9afab;
+  --red:#ff796b;--on-red:#251212;--red-hover:#ff9589;
+  --line:#403a3e;--outline:#60575b;--editor:#100f11;--preview:#2b2022;
+  --shadow:0 14px 42px #0003,0 3px 7px #0002
+}

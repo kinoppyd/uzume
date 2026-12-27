@@ -41,11 +41,12 @@ window.showFrame = (index, direct=false) => {
   document.querySelector('#prev').disabled = index === 0;
   document.querySelector('#next').disabled = index === frames.length - 1;
   window.motion.play(old,frames[index],frames[prev],index<prev);
-  history.replaceState(null, '', '#' + route);
+  // Inline editors render an about:srcdoc document with a separate asset base.
+  if (location.protocol !== 'about:') history.replaceState(null, '', '#' + route);
   if (index!==prev) window.dispatchEvent(new CustomEvent('uzume-step',{detail:route}));
 };
 function restore() {
-  const route = location.hash.slice(1);
+  const route = location.hash.slice(1) || stage.dataset.initialRoute || '';
   let saved=null;
   try {
     saved=sessionStorage.getItem('uzume:reload');

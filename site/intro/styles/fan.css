@@ -1,0 +1,20 @@
+:root {color-scheme:light dark}
+#stage {--color-paper:#fcf4e6;--color-accent:#bb352c}
+#stage[data-scheme=light] {color-scheme:light}
+#stage[data-scheme=dark] {color-scheme:dark;--color-paper:#2b2022;--color-accent:#ff8976}
+#stage > footer, #progress {display:none}
+#stage .layout.body {padding:280px 956px 150px 120px;gap:46px;justify-content:start;background:url("assets/fan.svg") 120px center / 100% 100% no-repeat}
+#stage .layout::before {content:"01   /   MARKDOWN";position:absolute;top:100px;left:120px;font:700 34px var(--mono);letter-spacing:.13em;color:var(--accent)}
+#stage [data-route^="dots/"] .layout::before {content:"02   /   ANIMATION"}
+#stage [data-route^="code/"] .layout::before {content:"03   /   CODE"}
+#stage [data-route^="ruby/"] .layout::before {content:"04   /   PICORUBY"}
+#stage [data-route^="web/"] .layout::before {content:"05   /   WEB"}
+#stage .layout .heading h1 {font-size:114px;letter-spacing:-.06em}
+#stage .layout .content {justify-content:start;gap:22px}
+#stage .layout p {font-size:48px;text-wrap:balance}
+#stage .layout:is(.split,.columns) {padding:188px 120px 122px;gap:12px}
+#stage .pair pre {font-size:54px}
+#stage [data-key="question"] p {font-size:64px;line-height:1.6}
+#stage [data-key="dots"] ul {padding:0;list-style:none;text-align:center;color:var(--accent)}
+#stage [data-key="dots"] li {margin:0;font-size:76px;line-height:1.15;letter-spacing:.22em}
+#stage .layout::after {content:"";position:absolute;left:120px;bottom:100px;width:100px;height:12px;background:var(--accent)}
