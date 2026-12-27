@@ -2,7 +2,7 @@
 
 1つのMarkdown原稿から、ブラウザで前後に操作できるスライドを生成します。Rubyで各ステップの完成状態を計算し、ブラウザではPicoRuby.wasmがキー操作と移動を担当します。
 
-[登壇原稿と進行メモ](talks/uzume/) · [デモ原稿](examples/demo/deck.md) · [デザインシステム](examples/design/README.md) · [IRBとマイクのデモ原稿](examples/live/deck.md) · [設計とロードマップ](UZUME.md) · [設計判断記録（ADR）](docs/adr.md) · [Phase 0 検証結果](phase0/README.md)
+[ガイドとデモ](https://kinoppyd.github.io/uzume/) · [登壇原稿と進行メモ](talks/uzume/) · [デモ原稿](examples/demo/deck.md) · [デザインシステム](examples/design/README.md) · [IRBとマイクのデモ原稿](examples/live/deck.md) · [設計とロードマップ](UZUME.md) · [設計判断記録（ADR）](docs/adr.md) · [Phase 0 検証結果](phase0/README.md)
 
 ## Uzumeでできること
 
@@ -433,7 +433,7 @@ ruby -run -e httpd dist/site -b 127.0.0.1 -p 3124
 - ガイドは README、デザイン・レイアウト・コメントの各ガイド、作例の原稿、テーマ、ランタイムから毎回生成します。単体版の `uzume site` はバイナリ作成時に同梱した内容を使います。現在のチェックアウトを公開するCIでは `bin/uzume site` を使います。
 - 機能別の説明は `lib/uzume/site.rb` の `GUIDES` と `GROUPS` に登録します。専用デモは `site/demos/<ページ名>.md` に書きます。画像は素材と同じ `examples/design/` の `images.md`、レイアウト見本は `examples/layouts/deck.md` を使います。フォントとWASMは `decks/shared/` にまとめているため、公開時は出力先の構造を保ってください。
 - CIでは `bundle install`、`npm ci --ignore-scripts`、`bin/uzume site` の順に実行し、Git管理外の `dist/site/` だけを配信します。URLは相対指定なのでサブディレクトリ配信にも対応します。
-- [GitHub Pages用ワークフロー](.github/workflows/site.yml)は `main` へのpush時に生成を確認します。公開する場合はリポジトリの Settings → Pages で GitHub Actions を選び、Actions → Uzume site → Run workflow を `main` で実行します。
+- `main` にプッシュすると、[GitHub Pages用ワークフロー](.github/workflows/site.yml)でサイトを生成し、テストの成功後に[ガイドとデモ](https://kinoppyd.github.io/uzume/)を自動公開します。手動で再公開する場合は Actions → Uzume site → Run workflow で `main` を選びます。
 
 ## テストと実装範囲
 
