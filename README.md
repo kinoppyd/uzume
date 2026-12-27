@@ -215,7 +215,7 @@ input: field
 
 ### 資料全体で呼び出す
 
-原稿冒頭のメタデータで `globals` に指定します。部品ごとに異なる英数字1文字を割り当てます。標準の表示方式は `overlay` です。`spectrogram` には全ページ共通の `display: footer` も指定できます。IRBの名前は `irb` と `picoruby-irb` を使えます。
+原稿冒頭のメタデータで `globals` に指定します。部品ごとに異なる英数字1文字を割り当てます。標準の表示方式は `overlay` です。`spectrogram` に `display: footer` を指定すると、スライド下端の左端から右端まで音声バーが広がり、進捗バーは画面上端に移ります。IRBの名前は `irb` と `picoruby-irb` を使えます。
 
 ```yaml
 ---

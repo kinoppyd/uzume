@@ -517,6 +517,11 @@
       this.status = this.querySelector('small');
       this.button = this.querySelector('button');
       this.canvas = this.querySelector('canvas');
+      this.footer = !!this.closest('.meter');
+      if (this.footer) {
+        this.canvas.width = 1920;
+        this.canvas.height = 48;
+      }
       this.ctx = this.canvas.getContext('2d');
       this.button.onclick = () => {
         if (!this.vm) {
@@ -588,24 +593,60 @@
       const led=style.getPropertyValue('--spectrum-mode').trim()==='led';
       const {width,height}=this.canvas;
       const ctx=this.ctx;
-      ctx.setTransform(1,0,0,1,0,0);
-      const step=width/32, w=led?step*.64:step*(this.closest('.meter') ? .56 : .32);
       ctx.clearRect(0,0,width,height);
-      if(this.closest('.meter'))ctx.setTransform(1,0,0,.84,0,-8);
       const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-      this.peaks??=Array(32).fill(0);
-      this.bars??=Array(32).fill(0);
-      const gradient=ctx.createLinearGradient(0,height,0,0);
-      gradient.addColorStop(0,accent);
-      gradient.addColorStop(1,'#ffa889');
+      this.peaks??=Array(levels.length).fill(0);
+      this.bars??=Array(levels.length).fill(0);
       levels.forEach((v,i)=>{
-        const x=step*(i+.5);
         const power=Math.max(0,(v-22)/233);
         const h=this.bars[i]=still?Math.round(power*8)/8:Math.max(power,this.bars[i]*.83-.006);
-        const peak=this.peaks[i]=still?0:Math.max(h,this.peaks[i]-.036,0);
-        const y=height-9;
-        ctx.fillStyle=led?gradient:accent;
+        this.peaks[i]=still?0:Math.max(h,this.peaks[i]-.036,0);
+      });
+      if(led){
+        const gradient=ctx.createLinearGradient(0,height,0,0);
+        gradient.addColorStop(0,accent);
+        gradient.addColorStop(1,'#ffa889');
+        ctx.fillStyle=gradient;
+      }else ctx.fillStyle=accent;
+      if(this.footer)this.drawFooter(led);
+      else this.drawPanel(led,accent);
+      ctx.globalAlpha=1;
+    }
+    drawFooter(led){
+      const {width,height}=this.canvas;
+      const ctx=this.ctx;
+      // Interpolate only the display so the 32 measured bands stay thin across the stage.
+      const subdivisions=led?3:6;
+      const count=(this.bars.length-1)*subdivisions+1;
+      const gap=4, step=(width+gap)/count, w=step-gap;
+      const rows=Math.floor((height-4)/6);
+      const sample=(values,band,t)=>t ? values[band]*(1-t)+values[band+1]*t : values[band];
+      for(let i=0;i<count;i++){
+        const x=i*step;
+        const band=Math.floor(i/subdivisions), t=(i%subdivisions)/subdivisions;
+        const h=sample(this.bars,band,t), peak=sample(this.peaks,band,t);
         ctx.globalAlpha=h>.015?1:.35;
+        if(led){
+          for(let k=0;k<=Math.round(h*rows);k++)ctx.fillRect(x,height-4-k*6,w,4);
+          if(peak>h+.06)ctx.fillRect(x,height-4-Math.round(peak*rows)*6,w,4);
+        }else{
+          const size=4+h*(height-4);
+          ctx.beginPath();
+          ctx.roundRect(x,height-size,w,size,[w/2,w/2,0,0]);
+          ctx.fill();
+          if(peak>h+.05)ctx.fillRect(x,(1-peak)*(height-4),w,2);
+        }
+      }
+    }
+    drawPanel(led,accent){
+      const {width,height}=this.canvas;
+      const ctx=this.ctx;
+      const step=width/this.bars.length, w=step*(led ? .64 : .32);
+      this.bars.forEach((h,i)=>{
+        const x=step*(i+.5);
+        const peak=this.peaks[i];
+        ctx.globalAlpha=h>.015?1:.35;
+        const y=height-9;
         if(led){
           const count=Math.floor(h*18);
           for(let k=0;k<=count;k++)ctx.fillRect(x-w/2,y-k*12,w,8);
@@ -616,7 +657,6 @@
           if(peak>h+.05){ctx.beginPath();ctx.arc(x,y-peak*210,3.5,0,Math.PI*2);ctx.fill()}
         }
       });
-      ctx.globalAlpha=1;
     }
     stop() {
       ++this.request;

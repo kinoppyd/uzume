@@ -8,7 +8,8 @@ let browser;
 try{
   const [line]=await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)});
   const url=line.toString().match(/http:\/\/\S+/)[0];
-  browser=await chromium.launch({channel:'chrome',chromiumSandbox:true});
+  browser=await chromium.launch({channel:'chrome',chromiumSandbox:true,
+    args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
   const p=await browser.newPage({reducedMotion:'reduce',viewport:{width:1280,height:720}});
   const errors=[],assets=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -33,6 +34,39 @@ try{
   assert.equal(await p.locator('article:visible samp.marked').getAttribute('data-n'),'2');
   assert.equal(await p.locator('article:visible pre').getAttribute('data-label'),'app/models/pattern.rb');
   await capture('source');
+  const meter=p.locator('footer .meter uz-spectrogram');
+  await meter.locator('small:text("停止中")').waitFor();
+  for(const viewport of [{width:1280,height:720},{width:1440,height:720},{width:1024,height:768}]){
+    await p.setViewportSize(viewport);
+    await p.waitForFunction(()=>{
+      const box=document.querySelector('#stage').getBoundingClientRect();
+      return Math.abs(box.left+box.right-innerWidth)<1 && Math.abs(box.top+box.bottom-innerHeight)<1;
+    });
+    const stage=await p.locator('#stage').boundingBox();
+    const plot=await meter.locator('canvas').boundingBox();
+    assert.ok(Math.abs(plot.x-stage.x)<0.5 && Math.abs(plot.width-stage.width)<0.5);
+    assert.ok(Math.abs(plot.y+plot.height-stage.y-stage.height)<0.5);
+    const nav=await p.locator('footer nav').boundingBox();
+    assert.ok(nav.y+nav.height<=plot.y);
+    assert.equal((await p.locator('#progress').boundingBox()).y,0);
+  }
+  await p.setViewportSize({width:1280,height:720});
+  for(const mode of ['led','normal']){
+    const edges=await meter.evaluate((el,mode)=>{
+      el.style.setProperty('--spectrum-mode',mode);
+      el.draw(Array(32).fill(180));
+      const {width,height}=el.canvas;
+      const bottom=el.ctx.getImageData(0,height-1,width,1).data;
+      el.style.removeProperty('--spectrum-mode');
+      return [bottom[3],bottom.at(-1)];
+    },mode);
+    assert.deepEqual(edges,[255,255]);
+  }
+  await key('m');
+  await p.waitForFunction(()=>document.querySelector('footer uz-spectrogram').stream);
+  await meter.locator('button').click();
+  await meter.locator('small:text("停止中")').waitFor();
+  await key('Escape');
   await key('i');
   await ready();
   assert.ok(assets.includes('parser.wasm'));
