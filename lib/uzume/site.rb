@@ -4,6 +4,7 @@ require "cgi/escape"
 require "erb"
 require "kramdown"
 require "kramdown-parser-gfm"
+require "uri"
 
 module Uzume
   # Publish only the public guides and curated examples, never the working tree.
@@ -83,6 +84,17 @@ module Uzume
     SHARED_FILES = %w[fonts.css init.iife.js picoruby.js picoruby.wasm worker.js irb.rb spectrogram.rb
                       parser.js parser.wasm prism.json highlighter.rb assistant.js signatures.json].freeze
     MARKER = ".uzume-site"
+    PUBLIC_URL = "https://kinoppyd.github.io/uzume/"
+
+    def initialize(base_url: nil)
+      uri = URI.parse(base_url || PUBLIC_URL)
+      unless uri.is_a?(URI::HTTP) && uri.host && !uri.userinfo && !uri.query && !uri.fragment
+        raise Error.new(1, "--base-url には公開先のHTTP(S) URLを指定してください")
+      end
+      @base_url = uri.to_s.delete_suffix("/") + "/"
+    rescue URI::InvalidURIError
+      raise Error.new(1, "--base-url が不正です")
+    end
 
     def write(out)
       dest = File.expand_path(out)
@@ -130,9 +142,11 @@ module Uzume
       packed = File.join(Uzume.root, "site/packed-editor")
       if File.directory?(packed)
         FileUtils.cp_r(packed, File.join(stage, "editor"))
+        FileUtils.cp(File.join(Uzume.root, "site/ogp.png"), stage)
       else
         require_relative "site_editor"
         SiteEditor.pack(File.join(stage, "editor"))
+        system("node", File.join(Uzume.root, "tools/site-ogp.mjs"), File.join(stage, "ogp.png"), exception: true)
       end
       %w[site.js site.css dark.css editor.js mark.svg].each do |file|
         FileUtils.cp(File.join(Uzume.root, "site", file), stage)

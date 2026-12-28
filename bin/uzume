@@ -21,12 +21,13 @@ check = false
 json = false
 options = OptionParser.new do |o|
   if command == "site"
-    o.banner = "uzume site [-o DIR]"
+    o.banner = "uzume site [-o DIR] [--base-url URL]"
     o.on("-o DIR", "--output DIR", "static guide directory (default: dist/site)") { |s| out = s }
+    o.on("--base-url URL", "public URL for social previews") { |s| base_url = s }
     next
   end
   o.banner = "uzume new DIR | preview | present [--live] | live (start|export|close) | build | export (png|pdf|ogp) | lint | layouts | assign-ids [deck.md]"
-  o.separator "uzume site [-o DIR]  Build the static guide and playable examples (default: dist/site)"
+  o.separator "uzume site [-o DIR] [--base-url URL]  Build the static guide and playable examples (default: dist/site)"
   o.on("--live", "connect to current room") { live = true }
   o.on("--comments FILE", "reviewed JSON for web") { |s| comments = s }
   o.on("--config FILE", "room settings JSON") { |s| config = s }
@@ -49,7 +50,7 @@ begin
   when "site"
     abort options.to_s unless ARGV.empty?
     require_relative "../lib/uzume/site"
-    Uzume::Site.new.write(out)
+    Uzume::Site.new(base_url: base_url).write(out)
     puts "#{out}/index.html"
   when "live"
     abort options.to_s unless ARGV.empty? && %w[start export close].include?(action)

@@ -42,6 +42,7 @@ class Distribution
       copy(name, "#{@root}/#{name}")
     end
     Uzume::SiteEditor.pack("#{@root}/site/packed-editor")
+    run("node", "tools/site-ogp.mjs", "#{@root}/site/ogp.png")
     copy("native/bridge.rb", "#{@root}/bridge.rb")
     copy("native/boot.rb", "#{@root}/boot.rb")
     copy(RbConfig.ruby, "#{@exe}/ruby")

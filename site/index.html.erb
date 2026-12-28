@@ -1,13 +1,31 @@
 <% title, hint, body = @sections[slug] -%>
 <% title = "作例集" if slug == "gallery" -%>
+<% page_title = title ? "#{title} | Uzume" : "Uzume — Markdownでつくる、動くスライド" -%>
+<% description = hint || "UzumeはRubyで作られたスライドツール。ページの書き方からPicoRubyのライブデモ、Web公開まで、操作できる作例と原稿で紹介します。" -%>
+<% page_url = slug == "index" ? @base_url : "#{@base_url}#{slug}.html" -%>
+<% image_url = "#{@base_url}ogp.png" -%>
 <!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title><%= title ? "#{h(title)} | Uzume" : "Uzume — Markdownでつくる、動くスライド" %></title>
-<meta name="description" content="<%= h(hint || "UzumeはRubyで作られたスライドツール。ページの書き方からPicoRubyのライブデモ、Web公開まで、操作できる作例と原稿で紹介します。") %>">
+<title><%= h(page_title) %></title>
+<meta name="description" content="<%= h(description) %>">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Uzume">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="<%= h(page_url) %>">
+<meta property="og:title" content="<%= h(page_title) %>">
+<meta property="og:description" content="<%= h(description) %>">
+<meta property="og:image" content="<%= h(image_url) %>">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="天岩戸と神明鳥居を描いたUzumeのロゴ">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="<%= h(image_url) %>">
+<meta name="twitter:image:alt" content="天岩戸と神明鳥居を描いたUzumeのロゴ">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="decks/shared/fonts.css">
 <link rel="stylesheet" href="site.css">

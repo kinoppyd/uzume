@@ -453,9 +453,10 @@ ruby -run -e httpd dist/site -b 127.0.0.1 -p 3124
 [ローカルのガイド](http://127.0.0.1:3124/) を開きます。配信には HTTP(S) を使い、WASM は `application/wasm` で返してください。マイク入力には HTTPS または localhost とブラウザの許可が必要です。
 
 - `bin/uzume site -o dist/guide` で出力先を変更できます。サイト専用の空のディレクトリを指定してください。再生成では前回の出力を丸ごと入れ替えます。生成先に手書きのファイルを置かないでください。
+- SNSで共有する画像は天岩戸のロゴから生成した `ogp.png`（1200×630）です。公開先の既定値は `https://kinoppyd.github.io/uzume/` です。別の場所で公開する場合は `bin/uzume site --base-url https://example.org/guide/` でページと画像のURLを指定できます。
 - ガイドは README、デザイン・レイアウト・コメントの各ガイド、作例の原稿、テーマ、ランタイムから毎回生成します。単体版の `uzume site` はバイナリ作成時に同梱した内容を使います。現在のチェックアウトを公開するCIでは `bin/uzume site` を使います。
 - 機能別の説明は `lib/uzume/site.rb` の `GUIDES` と `GROUPS` に登録します。専用デモは `site/demos/<ページ名>.md` に書きます。画像は素材と同じ `examples/design/` の `images.md`、レイアウト見本は `examples/layouts/deck.md` を使います。フォントとWASMは `decks/shared/` にまとめているため、公開時は出力先の構造を保ってください。
-- CIでは `bundle install`、`npm ci --ignore-scripts`、`bin/uzume site` の順に実行し、Git管理外の `dist/site/` だけを配信します。URLは相対指定なのでサブディレクトリ配信にも対応します。
+- CIでは `bundle install`、`npm ci --ignore-scripts`、`bin/uzume site` の順に実行し、Git管理外の `dist/site/` だけを配信します。サイト内のリンクは相対指定なのでサブディレクトリ配信にも対応します。
 - `main` にプッシュすると、[GitHub Pages用ワークフロー](.github/workflows/site.yml)でサイトを生成し、テストの成功後に[ガイドとデモ](https://kinoppyd.github.io/uzume/)を自動公開します。手動で再公開する場合は Actions → Uzume site → Run workflow で `main` を選びます。
 
 ## テストと実装範囲

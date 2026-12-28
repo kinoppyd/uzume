@@ -12,6 +12,10 @@ class SiteTest < Minitest::Test
       _, err, status = Open3.capture3(exe, "site", chdir: root)
       assert status.success?, err
       home = File.read(File.join(out, "index.html"))
+      png = File.binread(File.join(out, "ogp.png"))
+      assert_equal "\x89PNG\r\n\x1a\n".b, png[0, 8]
+      assert_equal [1200, 630], png[16, 8].unpack("NN")
+      public_url = "https://kinoppyd.github.io/uzume/"
       assert_equal 2, home.scan(/<iframe /).size
       assert_equal 2, home.scan(/<textarea /).size
       {"intro"=>"ruby-swiss", "intro-terminal"=>"ruby-terminal"}.each do |id, theme|
@@ -62,6 +66,16 @@ class SiteTest < Minitest::Test
       assert_equal 23, File.read(File.join(out, "layouts.html")).scan(/<option value=/).size
       Dir[File.join(out, "*.html")].each do |page|
         html = File.read(page)
+        path = File.basename(page)
+        url = path == "index.html" ? public_url : public_url + path
+        meta = html.scan(/<meta (?:property|name)="([^"]+)" content="([^"]*)">/).to_h
+        assert_equal url, meta["og:url"], page
+        assert_equal html[%r{<title>(.+?)</title>}, 1], meta["og:title"], page
+        assert_equal meta.fetch("description"), meta["og:description"], page
+        assert_equal public_url + "ogp.png", meta["og:image"], page
+        assert_equal %w[image/png 1200 630], meta.values_at("og:image:type", "og:image:width", "og:image:height"), page
+        assert_equal "summary_large_image", meta["twitter:card"], page
+        assert_equal meta["og:image"], meta["twitter:image"], page
         assert_equal 1, html.scan(/class="theme-toggle"/).size, page
         assert_includes html, 'href="dark.css" id="dark-palette" media="(prefers-color-scheme: dark)"'
         ids = html.scan(/ id="([^"]+)"/).flatten
@@ -101,11 +115,21 @@ class SiteTest < Minitest::Test
       refute File.exist?(File.join(out, "recordings"))
       stale = File.join(out, "unused.txt")
       File.write(stale, "stale")
-      _, err, status = Open3.capture3(exe, "site", "-o", out, chdir: root)
+      custom = "https://example.org/guide"
+      _, err, status = Open3.capture3(exe, "site", "-o", out, "--base-url", custom, chdir: root)
       assert status.success?, err
       refute File.exist?(stale)
-      assert_equal home, File.read(File.join(out, "index.html"))
-      assert_equal html, File.read(File.join(out, "gallery.html"))
+      assert_equal png, File.binread(File.join(out, "ogp.png"))
+      {"index.html"=>home, "gallery.html"=>html}.each do |file, original|
+        expected = original.gsub(%(content="#{public_url}), %(content="#{custom}/))
+        assert_equal expected, File.read(File.join(out, file))
+      end
+    end
+  end
+
+  def test_invalid_public_url
+    %w[/guide/ https://example.org/?a=1 https://example.org/#top https://user@example.org/].each do |url|
+      assert_raises(Uzume::Error) { Uzume::Site.new(base_url: url) }
     end
   end
 
