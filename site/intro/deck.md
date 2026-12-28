@@ -1,3 +1,6 @@
+---
+theme: ruby-swiss
+---
 # Uzumeの機能
 
 **Markdown** で原稿を書くと、

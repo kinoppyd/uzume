@@ -54,6 +54,12 @@ try {
   assert.deepEqual(await palette(), dark);
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
   const cover = page.locator('[data-deck=intro]');
+  const terminal = page.locator('[data-deck=intro-terminal]');
+  const stars = terminal.frameLocator('iframe');
+  const originalStars = await readFile('site/intro-terminal/deck.md','utf8');
+  assert.equal(await terminal.locator('textarea').inputValue(), originalStars);
+  await stars.locator('#stage[data-ready][data-scheme=dark]').waitFor();
+  assert.equal(await stars.locator('article:visible li').count(),5);
   const originalCover = await cover.locator('textarea').inputValue();
   const editedCover = originalCover.replace('Uzumeの機能', 'Uzumeを試す');
   await cover.locator('textarea').fill(editedCover);
@@ -118,6 +124,36 @@ try {
   assert.deepEqual(await palette(), light);
   assert.equal(await cover.locator('textarea').inputValue(), editedCover);
   assert.equal(await page.textContent('#intro + .controls output'), '2 / 8');
+  // Editing and playing one home demo must leave the other at its current step.
+  assert.equal(await terminal.locator('output').textContent(), '1 / 4');
+  const editedStars = originalStars.replace('Rubyで星の階段を描く','星を並べる');
+  await terminal.locator('textarea').fill(editedStars);
+  await stars.locator('article:visible h1').filter({hasText:'星を並べる'}).waitFor();
+  await stars.locator('#stage[data-ready][data-scheme=dark]').waitFor();
+  assert.equal(await stars.locator('article:visible li').first().evaluate(el => getComputedStyle(el).listStyleType),'none');
+  await terminal.locator('.next').click();
+  assert.equal(await stars.locator('article:visible samp.marked').textContent(), '  puts "★" * (i + 1)');
+  await terminal.locator('.next').click();
+  assert.equal(await stars.locator('article:visible li').first().textContent(), '★★★★★');
+  await terminal.locator('.next').click();
+  const starsIRB = stars.locator('article:visible uz-irb');
+  await starsIRB.locator('textarea').fill('"★" * 3');
+  await starsIRB.locator('textarea').press('Enter');
+  await starsIRB.locator('.result').filter({hasText:'★★★'}).waitFor();
+  await terminal.locator('[data-source]').click();
+  assert.equal(await page.textContent('#source code'), editedStars);
+  await page.keyboard.press('Escape');
+  await terminal.locator('.reset-source').click();
+  await stars.locator('article:visible h1').filter({hasText:'Rubyで星の階段を描く'}).waitFor();
+  assert.equal(await terminal.locator('textarea').inputValue(), originalStars);
+  assert.equal(await cover.locator('textarea').inputValue(), editedCover);
+  assert.equal(await cover.locator('output').textContent(),'2 / 8');
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({width,height:840});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    const a = await cover.boundingBox(), b = await terminal.boundingBox();
+    assert.ok(width === 375 ? b.y >= a.y + a.height : b.x >= a.x + a.width);
+  }
   await page.keyboard.press('/');
   await page.fill('#finder input', 'zoom');
   await page.emulateMedia({colorScheme:'dark'});
@@ -440,7 +476,7 @@ try {
   await page.locator('#mic-notice:text("マイクを停止しました")').waitFor();
   assert.equal(await page.evaluate(() => window.frameIndex), 0);
   assert.deepEqual(errors, []);
-  console.log('PASS site: editable intro, 6 independent gallery editors, 32 standalone feature pages, system and preview themes, subpath, navigation, search, sources, layouts, inline examples, IRB, mic teardown and comment replay');
+  console.log('PASS site: independent Ruby Swiss and Ruby Terminal intros, 6 independent gallery editors, 32 standalone feature pages, system and preview themes, subpath, navigation, search, sources, layouts, inline examples, IRB, mic teardown and comment replay');
 } finally {
   await browser?.close();
   server.kill();

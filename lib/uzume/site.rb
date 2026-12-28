@@ -8,6 +8,7 @@ require "kramdown-parser-gfm"
 module Uzume
   # Publish only the public guides and curated examples, never the working tree.
   class Site
+    INTROS = {"intro" => "Ruby Swiss", "intro-terminal" => "Ruby Terminal"}.freeze
     EXAMPLES = {
       "demo" => ["基本のステップ", "追記・置換・削除を順に試す"],
       "design" => ["コードと画像", "行の強調と3枚の画像のズーム"],
@@ -116,7 +117,7 @@ module Uzume
       @decks = {}
       @assets = {}
       @sources = {}
-      deck(stage, "intro", "site/intro/deck.md")
+      INTROS.each_key { |id| deck(stage, id, "site/#{id}/deck.md") }
       EXAMPLES.each_key { |id| deck(stage, id, "examples/#{id}/deck.md") }
       GUIDES.each { |file, headings| guide(file, headings) }
       ORDER.each do |slug|

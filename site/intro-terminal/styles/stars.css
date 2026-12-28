@@ -1,0 +1,8 @@
+#stage > footer, #progress {display:none}
+#stage .layout {padding:120px;gap:48px}
+#stage .layout .heading h1 {font-size:112px}
+#stage .columns .pair:has(.loose:not(:empty)) {grid-template-columns:2fr 1fr;gap:100px}
+#stage .pair pre {font-size:64px}
+#stage [data-key="output"] ul {list-style:none;padding:0;color:var(--accent)}
+#stage [data-key="output"] li {margin:0;font-size:88px;line-height:1.26;letter-spacing:.12em}
+#stage .pair p {font-size:58px}

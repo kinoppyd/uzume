@@ -43,8 +43,15 @@
     <p>Uzumeは、Rubyで作られたスライドツールです。<br>段階表示も、コードの実演も、登壇後そのままブラウザで楽しめます。</p>
     <div class="actions"><a class="primary" href="start.html">はじめる <svg><use href="#arrow"/></svg></a><a href="gallery.html">作例を見る</a></div>
   </section>
-  <%= showcase("intro", "Uzumeの機能") %>
-  <p class="hint">矢印で進むと、ドットが順に現れ、Rubyのコードが変形します。原稿の数値を変えて、動きの違いも試せます。</p>
+  <div class="intro-demos">
+    <% INTROS.each do |id, theme| -%>
+      <section>
+        <h2><%= h(theme) %></h2>
+        <%= showcase(id, theme) %>
+      </section>
+    <% end -%>
+  </div>
+  <p class="hint">それぞれの矢印でスライドを進めたり、下のMarkdown原稿を書き換えて動きを試したりできます。</p>
 
   <section id="features">
     <small>FEATURES</small>

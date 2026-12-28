@@ -114,7 +114,14 @@ h3{font-size:22px;margin:10px 0}
 .demo .line:before{position:absolute;left:0;width:3.5em;top:.2em;padding:0}
 .editor-body{position:relative;flex:1;min-height:0}
 .editor-body textarea,.demo .editor-body pre{position:absolute;inset:0;width:100%;height:100%;overflow:auto;scrollbar-gutter:stable;font:500 clamp(12px,1.05vw,15px)/1.65 var(--mono);font-variant-ligatures:none;tab-size:2}
-[data-deck=intro] .editor-body :is(textarea,pre){font-size:clamp(12px,1.18vw,16px)}
+.intro-demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.intro-demos h2{font-size:21px;margin:0 0 12px;display:flex;align-items:center;gap:12px}
+.intro-demos h2:has(+ [data-deck=intro])::before{content:"";width:12px;height:12px;margin-left:3px;transform:rotate(45deg);background:var(--red)}
+.intro-demos h2:has(+ [data-deck=intro-terminal])::before{content:">_";font:700 20px var(--mono);color:var(--red)}
+.intro-demos .showcase{display:flex;flex-direction:column}
+.intro-demos .preview{order:-1}
+.intro-demos .source{height:340px}
+.intro-demos .editor-body :is(textarea,pre){font-size:clamp(13px,1.18vw,16px)}
 .editor-body textarea{resize:none;background:transparent;border:0;margin:0;outline:0;caret-color:#fff;color:transparent;padding:14px 12px 14px calc(3.9em + 3px);white-space:pre-wrap;overflow-wrap:anywhere}
 .editor-body textarea::selection{background:#a0baff55}
 .editor-body textarea:focus{box-shadow:inset 0 0 0 1px #ff897c99}
@@ -197,7 +204,7 @@ dialog input::placeholder{color:var(--muted)}
   h2{font-size:27px}
   #gallery{margin:50px 0}
   .demo .source{height:280px}
-  [data-deck=intro] .source{height:340px}
+  .intro-demos{grid-template-columns:minmax(0,1fr);gap:32px}
   #gallery article{margin-top:36px}
   #gallery h2,.demo-section h2{font-size:22px}
 }

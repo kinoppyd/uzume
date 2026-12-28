@@ -12,8 +12,15 @@ class SiteTest < Minitest::Test
       _, err, status = Open3.capture3(exe, "site", chdir: root)
       assert status.success?, err
       home = File.read(File.join(out, "index.html"))
-      assert_equal 1, home.scan(/<iframe /).size
-      assert_equal 1, home.scan(/<textarea /).size
+      assert_equal 2, home.scan(/<iframe /).size
+      assert_equal 2, home.scan(/<textarea /).size
+      {"intro"=>"ruby-swiss", "intro-terminal"=>"ruby-terminal"}.each do |id, theme|
+        assert_includes home, %(data-deck="#{id}")
+        assert_includes home, %(src="decks/#{id}/index.html#)
+        source = File.read(File.join(out, "decks", id, "deck.md"))
+        assert_equal File.read(File.join(Uzume.root, "site", id, "deck.md")), source
+        assert_includes source, "theme: #{theme}"
+      end
       assert_includes home, 'src="editor.js"'
       %w[worker.js ruby.gz sources.gz tree-sitter.wasm tree-sitter-javascript.wasm].each do |asset|
         assert File.file?(File.join(out, "editor", asset)), asset

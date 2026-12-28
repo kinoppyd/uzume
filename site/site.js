@@ -49,7 +49,8 @@ function bindShowcase(panel) {
     if (!active.length) return;
     const first = active[0], last = active[active.length - 1];
     if (first.offsetTop < pane.scrollTop || last.offsetTop + last.offsetHeight > pane.scrollTop + pane.clientHeight) {
-      pane.scrollTop = first.offsetTop - 14;
+      // Keep the theme declaration in view at the start of each home demo.
+      pane.scrollTop = first.dataset.step === '0' && panel.closest('.intro-demos') ? 0 : first.offsetTop - 14;
       editor.input.scrollTop = pane.scrollTop;
     }
   }

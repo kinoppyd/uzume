@@ -11,7 +11,7 @@ module Uzume
     ROOT = File.expand_path("../..", __dir__)
     SOURCES = %w[lib/uzume.rb lib/uzume/{core,components,parser,boundaries,planner,planning,layout,build,html,design,motion,comments,commands}.rb
                  themes/{default,ruby-terminal}/{design.yml,layouts/*.html,styles/*.css}
-                 site/intro/{design.yml,styles/*.css} examples/advanced/styles/*.css
+                 site/{intro,intro-terminal}/{design.yml,styles/*.css} examples/advanced/styles/*.css
                  runtime/index.html.erb site/editor/preview.rb].freeze
 
     def self.gzip(data)

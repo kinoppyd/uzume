@@ -66,7 +66,7 @@ module Uzume
       # Use the source directory's design.yml and styles just like the static build.
       deck = JS.global[:deck].to_s
       raise Error.new(1, "デモのIDが不正です") unless ID.match?(deck)
-      dir = deck == "intro" ? "/app/site/intro" : "/app/examples/#{deck}"
+      dir = %w[intro intro-terminal].include?(deck) ? "/app/site/#{deck}" : "/app/examples/#{deck}"
       FileUtils.mkdir_p(dir)
       source = File.join(dir, "deck.md")
       File.write(source, JS.global[:markdown].to_s)
