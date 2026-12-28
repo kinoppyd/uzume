@@ -1,24 +1,21 @@
 (() => {
-  const mode=document.querySelector('#comment-mode');
-  if (window.uzumeStatic) { mode.hidden=true; return; }
+  if (window.uzumeStatic) return;
   const live=document.body.dataset.target==='presentation';
   const panel=document.querySelector('#comments');
   const status=document.querySelector('#comment-status');
   const messages=document.querySelector('#messages');
   const records=new Map();
-  // Keep recent posts available in the sidebar even after they scroll off screen.
   const historyMs=10000;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=live ? null : matchMedia('(prefers-reduced-motion: reduce)');
   let visible=5, nextRow=0, route, visit, start, timer;
   function enableFlow(){
     const stage=document.querySelector('#stage');
     panel.dataset.flow='';
     panel.style.setProperty('--slide-ratio',stage.offsetWidth/stage.offsetHeight);
-    mode.querySelector('[value=overlay]').textContent='右から左に流す';
-    mode.value='overlay';
+    display('overlay');
   }
   function timeScroll(p){
-    if(!panel.hasAttribute('data-flow') || mode.value!=='overlay' || reduced.matches) return;
+    if(!panel.hasAttribute('data-flow') || reduced?.matches) return;
     // A half-screen line takes 5s. Wider lines travel faster but get up to 6s.
     const width=p.getBoundingClientRect().width;
     const distance=messages.clientWidth+width;
@@ -27,21 +24,11 @@
     p.style.setProperty('--comment-duration',Math.round(duration)+'ms');
     p.style.animationDelay=(p.started-performance.now())+'ms';
   }
-  function display() {
-    panel.dataset.mode=mode.value;
-    panel.hidden=mode.value==='off';
-    // Switching back to the overlay should not restart a comment's trip.
-    for(const p of messages.children) timeScroll(p);
+  function display(value) {
+    panel.dataset.mode=value;
+    panel.hidden=value==='off';
     resize();
   }
-  if(live) enableFlow();
-  else mode.value='side';
-  mode.onchange=()=>{display();mode.blur()};
-  reduced.addEventListener('change',()=>{
-    if(!reduced.matches) for(const p of messages.children) timeScroll(p);
-  });
-  mode.addEventListener('keydown',e=>{if(e.key==='Escape')mode.blur()});
-  display();
   function show(row){
     const p=document.createElement('p');
     p.textContent=row.message;
@@ -85,10 +72,19 @@
   step(location.hash.slice(1) || document.querySelector('#stage').dataset.initialRoute);
   addEventListener('uzume-step',event=>step(event.detail));
   if(!live){
+    const mode=document.querySelector('#comment-mode');
+    mode.value='side';
+    mode.hidden=false;
+    mode.onchange=()=>{display(mode.value);mode.blur()};
+    mode.addEventListener('keydown',e=>{if(e.key==='Escape')mode.blur()});
+    display(mode.value);
     // The guide's local posting form uses the live renderer without a room or socket.
     window.uzume.previewComments=()=>{
+      mode.remove();
       enableFlow();
-      display();
+      reduced.addEventListener('change',()=>{
+        if(!reduced.matches) for(const p of messages.children) timeScroll(p);
+      });
       return message=>show({message});
     };
     fetch('comments.json').then(res=>res.json()).then(rows=>{
@@ -102,6 +98,7 @@
     }).catch(()=>status.textContent='記録を読み込めません');
     return;
   }
+  enableFlow();
   function reconnect(){
     if(closed) return;
     status.textContent='再接続中';

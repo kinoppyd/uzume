@@ -56,12 +56,14 @@
   <header>コメント <small id="comment-status"></small></header>
   <div id="messages" role="log" aria-live="polite"></div>
 </aside>
+<% if data["target"] == "web" %>
+<select id="comment-mode" aria-label="コメントの表示" hidden>
+  <option value="side">サイドバー</option>
+  <option value="overlay">重ねて表示</option>
+  <option value="off">コメントなし</option>
+</select>
 <% end %>
-    <% if data["comments"] %><select id="comment-mode" aria-label="コメントの表示">
-      <option value="side">サイドバー</option>
-      <option value="overlay">重ねて表示</option>
-      <option value="off">コメントなし</option>
-    </select><% end %>
+<% end %>
 <div id="progress"></div>
 <pre id="diagnostic" hidden></pre>
 <script src="design.js"></script>

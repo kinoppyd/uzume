@@ -30,6 +30,16 @@ class CommentsTest < Minitest::Test
     refute_includes files["index.html"], 'id="comment-mode"'
   end
 
+  def test_only_web_replay_includes_display_selector
+    source = "examples/motion/deck.md"
+    live = Uzume::Build.new(source).render(live: true).files
+    assert_includes live["index.html"], 'id="comments"'
+    refute_includes live["index.html"], 'id="comment-mode"'
+
+    web = Uzume::Build.new(source, target: "web").render(comments: "examples/comments/reviewed.json").files
+    assert_includes web["index.html"], 'id="comment-mode"'
+  end
+
   def test_no_http_credentials_to_remote
     old = ENV["UZUME_LIVE_URL"]
     ENV["UZUME_LIVE_URL"] = "http://example.org"

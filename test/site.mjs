@@ -224,7 +224,8 @@ try {
     if (id === 'guide-images') assert.ok(await example.locator('img').first().evaluate(img => img.naturalWidth > 0));
     if (id === 'guide-code') await example.locator('samp.marked i').first().waitFor();
     if (id === 'guide-comments') {
-      assert.equal(await example.locator('#comment-mode').inputValue(), 'overlay');
+      assert.equal(await example.locator('#comment-mode').count(), 0);
+      assert.equal(await example.locator('#comments').getAttribute('data-mode'), 'overlay');
       await page.emulateMedia({reducedMotion:'no-preference'});
       const text = '試してみます <b>test</b>';
       await page.fill('#try-comment input', text);

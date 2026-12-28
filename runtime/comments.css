@@ -44,7 +44,7 @@ body[data-scheme] #comments[data-mode=side],body[data-scheme] #comment-mode,body
   to {transform:translateX(-100%);visibility:hidden}
 }
 @media(prefers-reduced-motion:reduce){
-  #comments[data-flow][data-mode=overlay] p {
+  body[data-target=web] #comments[data-flow][data-mode=overlay] p {
     animation:none; left:3%; width:94%; text-align:center; overflow:hidden; text-overflow:ellipsis;
   }
 }

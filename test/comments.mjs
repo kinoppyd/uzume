@@ -68,7 +68,8 @@ try {
   assert.equal(await page.locator('#messages img').count(),0);
   assert.equal(await post('spam'),429);
   console.log('PASS anonymous form, privilege separation, rate limit, NG, plain text');
-  assert.equal(await page.inputValue('#comment-mode'),'overlay');
+  assert.equal(await page.locator('#comment-mode').count(),0);
+  assert.equal(await page.getAttribute('#comments','data-mode'),'overlay');
   const travel=await page.locator('#messages p').evaluate(el=>{
     const animation=el.getAnimations()[0];
     animation.pause();
@@ -106,15 +107,9 @@ try {
   }));
   assert.ok(short.duration>=4500 && short.duration<long.duration && long.duration<=6000);
   assert.ok(short.speed<long.speed);
-  await page.selectOption('#comment-mode','side');
-  assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations().length),0);
-  await page.selectOption('#comment-mode','off');
-  assert.ok(await page.isHidden('#comments'));
-  await page.selectOption('#comment-mode','overlay');
-  assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations()[0].effect.getTiming().duration),short.duration);
   await page.emulateMedia({reducedMotion:'reduce'});
-  assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations().length),0);
-  console.log('PASS live right-to-left travel, width-based speed, row limit, mode changes and reduced motion');
+  assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations()[0].animationName),'comment-scroll');
+  console.log('PASS fixed live right-to-left travel without selector, width-based speed and row limit');
   await page.keyboard.press('ArrowRight');
   await page.waitForURL('**/#loop/braces');
   assert.equal(await page.locator('#messages p').count(),0);
@@ -149,6 +144,7 @@ try {
   });
   await page.goto(url+'?web#loop/first');
   await page.waitForSelector('#comments[data-mode=side]');
+  assert.equal(await page.inputValue('#comment-mode'),'side');
   assert.equal(await page.locator('#messages p').count(),0);
   await page.waitForSelector('#messages p');
   assert.equal(await page.locator('#messages').textContent(),msg);
