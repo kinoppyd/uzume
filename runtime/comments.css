@@ -37,11 +37,11 @@ body[data-scheme] #comments[data-mode=side],body[data-scheme] #comment-mode,body
   font-size:min(3.2cqw,5cqh); font-weight:800; line-height:1.1;
   background:none; color:white; -webkit-text-stroke:.15em #16151b; paint-order:stroke fill;
   text-shadow:0 .05em .12em #0009;
-  animation:comment-scroll var(--comment-duration) linear both;
+  animation:comment-scroll var(--comment-duration,5s) linear both;
 }
 @keyframes comment-scroll {
   from {transform:translateX(100cqw)}
-  to {transform:translateX(-100%)}
+  to {transform:translateX(-100%);visibility:hidden}
 }
 @media(prefers-reduced-motion:reduce){
   #comments[data-flow][data-mode=overlay] p {

@@ -6,29 +6,40 @@
   const status=document.querySelector('#comment-status');
   const messages=document.querySelector('#messages');
   const records=new Map();
-  const lifetime=10000;
+  // Keep recent posts available in the sidebar even after they scroll off screen.
+  const historyMs=10000;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let visible=5, nextRow=0, route, visit, start, timer;
   function enableFlow(){
     const stage=document.querySelector('#stage');
     panel.dataset.flow='';
     panel.style.setProperty('--slide-ratio',stage.offsetWidth/stage.offsetHeight);
-    panel.style.setProperty('--comment-duration',lifetime+'ms');
     mode.querySelector('[value=overlay]').textContent='右から左に流す';
     mode.value='overlay';
+  }
+  function timeScroll(p){
+    if(!panel.hasAttribute('data-flow') || mode.value!=='overlay' || reduced.matches) return;
+    // A half-screen line takes 5s. Wider lines travel faster but get up to 6s.
+    const width=p.getBoundingClientRect().width;
+    const distance=messages.clientWidth+width;
+    if(!distance) return;
+    const duration=4500+1500*width/distance;
+    p.style.setProperty('--comment-duration',Math.round(duration)+'ms');
+    p.style.animationDelay=(p.started-performance.now())+'ms';
   }
   function display() {
     panel.dataset.mode=mode.value;
     panel.hidden=mode.value==='off';
     // Switching back to the overlay should not restart a comment's trip.
-    if(panel.hasAttribute('data-flow') && mode.value==='overlay'){
-      const now=performance.now();
-      for(const p of messages.children) p.style.animationDelay=(p.started-now)+'ms';
-    }
+    for(const p of messages.children) timeScroll(p);
     resize();
   }
   if(live) enableFlow();
   else mode.value='side';
   mode.onchange=()=>{display();mode.blur()};
+  reduced.addEventListener('change',()=>{
+    if(!reduced.matches) for(const p of messages.children) timeScroll(p);
+  });
   mode.addEventListener('keydown',e=>{if(e.key==='Escape')mode.blur()});
   display();
   function show(row){
@@ -42,9 +53,10 @@
     }
     messages.append(p);
     while(messages.childElementCount>visible) messages.firstChild.remove();
+    timeScroll(p);
     messages.scrollTop=messages.scrollHeight;
     panel.scrollTop=panel.scrollHeight;
-    setTimeout(()=>p.remove(),lifetime);
+    setTimeout(()=>p.remove(),historyMs);
   }
   function replay(){
     clearTimeout(timer);

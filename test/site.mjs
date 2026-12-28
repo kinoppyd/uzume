@@ -231,6 +231,8 @@ try {
       await page.click('#try-comment button');
       assert.equal(await example.locator('#messages p').textContent(), text);
       assert.equal(await example.locator('#messages p').evaluate(el => getComputedStyle(el).animationName), 'comment-scroll');
+      const duration = await example.locator('#messages p').evaluate(el => el.getAnimations()[0].effect.getTiming().duration);
+      assert.ok(duration >= 4500 && duration <= 6000);
       await page.emulateMedia({reducedMotion:'reduce'});
     }
     if (id === 'guide-replay') await example.getByText('紫かな？').waitFor();

@@ -77,14 +77,16 @@ try {
     const positions=[0,.5,1].map(fraction=>{
       animation.currentTime=duration*fraction;
       const box=el.getBoundingClientRect();
-      return [box.left,box.right];
+      return [box.left,box.right,getComputedStyle(el).visibility];
     });
     return {positions,left:slide.left,right:slide.right,duration};
   });
   const [enter,middle,exit]=travel.positions;
-  assert.equal(travel.duration,10000);
+  assert.ok(travel.duration>4700 && travel.duration<5300);
   assert.ok(Math.abs(enter[0]-travel.right)<1 && Math.abs(exit[1]-travel.left)<1);
   assert.ok(enter[0]>middle[0] && middle[0]>exit[0]);
+  assert.equal(middle[2],'visible');
+  assert.equal(exit[2],'hidden');
   // Deliver a burst without waiting for the anonymous form's posting interval.
   await page.evaluate(()=>{
     for(const message of ['短い投稿','長い投稿です。\n次の行も同じ列に流します']){
@@ -97,15 +99,22 @@ try {
   assert.equal(await rowsOnScreen.first().textContent(),'短い投稿');
   const boxes=await rowsOnScreen.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()).sort((a,b)=>a.y-b.y));
   assert.ok(boxes[0].bottom<=boxes[1].top);
+  const [short,long]=await rowsOnScreen.evaluateAll(nodes=>nodes.map(el=>{
+    const duration=el.getAnimations()[0].effect.getTiming().duration;
+    const distance=el.parentElement.clientWidth+el.getBoundingClientRect().width;
+    return {duration,speed:distance/duration};
+  }));
+  assert.ok(short.duration>=4500 && short.duration<long.duration && long.duration<=6000);
+  assert.ok(short.speed<long.speed);
   await page.selectOption('#comment-mode','side');
   assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations().length),0);
   await page.selectOption('#comment-mode','off');
   assert.ok(await page.isHidden('#comments'));
   await page.selectOption('#comment-mode','overlay');
-  assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations().length),1);
+  assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations()[0].effect.getTiming().duration),short.duration);
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await rowsOnScreen.first().evaluate(el=>el.getAnimations().length),0);
-  console.log('PASS live right-to-left travel, row limit, mode changes and reduced motion');
+  console.log('PASS live right-to-left travel, width-based speed, row limit, mode changes and reduced motion');
   await page.keyboard.press('ArrowRight');
   await page.waitForURL('**/#loop/braces');
   assert.equal(await page.locator('#messages p').count(),0);
