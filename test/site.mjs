@@ -65,7 +65,7 @@ try {
   await cover.locator('textarea').fill(editedCover);
   await intro.locator('article:visible h1').filter({hasText:'Uzumeを試す'}).waitFor();
   await intro.locator('#stage[data-scheme="dark"]').waitFor();
-  assert.match(await intro.locator('.layout:visible').evaluate(el => getComputedStyle(el).backgroundImage), /intro\/assets\/fan.svg/);
+  assert.match(await intro.locator('.layout:visible').evaluate(el => getComputedStyle(el).backgroundImage), /intro\/assets\/iwato.svg/);
   await cover.locator('[data-source]').click();
   assert.equal(await page.textContent('#source code'), editedCover);
   await page.keyboard.press('Escape');

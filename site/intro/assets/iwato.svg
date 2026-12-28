@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <title>天岩戸の中に輝く太陽</title>
+  <style>
+    .halo {fill:#f9e4cc}
+    .line {stroke:#d99b6b}
+    .rock {fill:#382d31}
+    .cut {fill:#584044}
+    .edge {fill:#87605a}
+    .shade {fill:#251f26}
+    @media (prefers-color-scheme:dark) {
+      .halo {fill:#43272a}
+      .line {stroke:#97634e}
+      .rock {fill:#735052}
+      .cut {fill:#96675b}
+      .edge {fill:#c18c71}
+      .shade {fill:#422f36}
+    }
+  </style>
+  <defs>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="60" cy="84" r="62">
+      <stop offset=".16" stop-color="#ffdf81"/>
+      <stop offset=".38" stop-color="#ff9d43"/>
+      <stop offset=".75" stop-color="#cf4b2b"/>
+      <stop offset="1" stop-color="#692937"/>
+    </radialGradient>
+  </defs>
+
+  <circle class="halo" cx="1510" cy="545" r="559"/>
+  <g class="line" stroke-width="3" fill="none">
+    <circle cx="1450" cy="550" r="470"/>
+    <circle cx="1450" cy="550" r="492"/>
+    <path d="M985 192h270m-350 28h270m470-67h215m-140 27h200M953 884h924m-857 25h820m-196 30h276m-830 0h110"/>
+  </g>
+
+  <g transform="translate(1018 169) scale(7.2)">
+    <path fill="url(#glow)" d="M31 99 26 72 25 67 23 51 24 45 29 39 44 29 49 28 76 25 81 26 96 44 97 49 94 62 98 72 97 77 89 99Z"/>
+    <circle fill="#fffbd9" cx="60" cy="84" r="10.5"/>
+
+    <!-- Seven stones, with the same silhouette as the small mark. -->
+    <g class="rock">
+      <path d="M38 8 55 2 83 6 76 25 49 28Z"/>
+      <path d="M9 34 17 18 33 10 44 29 29 39 24 45Z"/>
+      <path d="M81 26 88 9 105 20 113 39 96 44Z"/>
+      <path d="M7 39 23 51 25 67 4 73 2 59Z"/>
+      <path d="M97 49 114 44 118 65 98 72 94 62Z"/>
+      <path d="M4 78 26 72 31 99 3 99 1 91Z"/>
+      <path d="M97 77 116 70 119 94 115 99 89 99Z"/>
+    </g>
+    <g class="cut">
+      <path d="M38 8 55 2 83 6 70 13 49 15ZM9 34 17 18 33 10 24 29Z"/>
+      <path d="M81 26 88 9 105 20 92 21ZM7 39 23 51 14 55 2 59Z"/>
+      <path d="M97 49 114 44 107 58 94 62ZM4 78 26 72 20 84 1 91Z"/>
+      <path d="M97 77 116 70 104 88 89 99Z"/>
+    </g>
+    <g class="edge">
+      <path d="M38 8 55 2 83 6 55 5ZM9 34 17 18 33 10 19 22Z"/>
+      <path d="M88 9 105 20 101 20ZM2 59 7 39 9 48Z"/>
+      <path d="M97 49 114 44 101 52ZM4 78 26 72 6 81ZM97 77 116 70 96 82Z"/>
+    </g>
+    <g class="shade">
+      <path d="M49 28 70 13 83 6 76 25ZM24 29 33 10 44 29 29 39 24 45Z"/>
+      <path d="M81 26 92 21 96 32 113 39 96 44ZM14 55 23 51 25 67 4 73Z"/>
+      <path d="M94 62 107 58 118 65 98 72ZM20 84 26 72 31 99 3 99Z"/>
+      <path d="M104 88 119 94 115 99 89 99Z"/>
+    </g>
+    <path fill="#ffaf68" d="M49 28 76 23 76 25ZM24 45 29 37 44 29 29 39ZM81 26 96 41 113 39 96 44Z
+      M23 51 25 67 23 67ZM97 49 96 62 98 72 94 62ZM26 72 31 99 29 99ZM97 77 92 99 89 99Z"/>
+
+    <!-- Shinmei torii -->
+    <g class="torii" fill="#505050">
+      <rect x="29" y="44" width="62" height="9"/>
+      <rect x="38" y="48" width="9" height="51"/>
+      <rect x="73" y="48" width="9" height="51"/>
+      <rect x="42" y="63" width="36" height="7"/>
+    </g>
+  </g>
+</svg>
