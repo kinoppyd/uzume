@@ -64,6 +64,10 @@ try {
   const editedCover = originalCover.replace('Uzumeの機能', 'Uzumeを試す');
   await cover.locator('textarea').fill(editedCover);
   await intro.locator('article:visible h1').filter({hasText:'Uzumeを試す'}).waitFor();
+  if (process.env.UZUME_REQUIRE_EDITOR_WASM) {
+    assert.ok(editorRequests.some(url=>url.endsWith('/compiler.gz')));
+    assert.ok(!editorRequests.some(url=>url.endsWith('/ruby.gz')));
+  }
   await intro.locator('#stage[data-scheme="dark"]').waitFor();
   assert.match(await intro.locator('.layout:visible').evaluate(el => getComputedStyle(el).backgroundImage), /intro\/assets\/iwato.svg/);
   await cover.locator('[data-source]').click();
@@ -339,6 +343,9 @@ try {
     assert.ok(await panel.locator('.next').isEnabled(), id);
   }
   assert.equal(demos.size, urls.length);
+  if (process.env.UZUME_REQUIRE_EDITOR_WASM) {
+    assert.ok(!editorRequests.some(url=>url.endsWith('/ruby.gz')), 'Unexpected CRuby fallback in a guide demo');
+  }
   await page.goto(url + 'syntax.html');
   const scratch = page.locator('.editor-body textarea');
   const stage = page.frameLocator('iframe');
@@ -354,6 +361,10 @@ try {
   assert.equal(await page.textContent('.controls output'), '2 / 3');
   await page.click('.restart');
   await stage.locator('article:visible').getByText('日本語の原稿').waitFor();
+  await scratch.fill('# test\n\n![](https://example.org/not-in-deck.png)');
+  await page.waitForFunction(() => document.querySelector('.edit-status').textContent.includes('同梱されていない画像'));
+  await scratch.fill(sample.replace('追記','変更'));
+  await page.waitForFunction(() => !document.querySelector('.edit-status.error'));
   await page.locator('.controls output').filter({hasText:'1 / 3'}).waitFor();
   await page.click('[data-source]');
   assert.equal(await page.textContent('#source code'), sample.replace('追記','変更'));
@@ -364,6 +375,7 @@ try {
   await stage.locator('article:visible').getByText('日本語の原稿').waitFor();
   await scratch.fill('# test\n\n<script>window.parent.testBad = true</script>');
   await page.waitForFunction(() => document.querySelector('.edit-status').textContent.includes('<script>'));
+  assert.ok(editorRequests.some(url=>url.endsWith('/ruby.gz')));
   assert.equal(await page.evaluate(() => window.testBad), undefined);
   await scratch.fill('# 復帰');
   await scratch.press('/');

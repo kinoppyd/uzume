@@ -28,32 +28,6 @@ module Uzume
     end
   end
 
-  class EditorPreview < Build
-    def preview(comments)
-      @comments = comments
-      @extensions = []
-      Motion.prepare(@frames, @frame_blocks)
-      css = [Design.css(@design)]
-      directories.each do |dir|
-        Dir[File.join(dir, "styles/*.css")].sort.each { |file| css << File.read(file) }
-      end
-      {html: render_html, manifest: @manifest, design: @design, css: css.join("\n"),
-       code: @frame_code.all? ? @frame_code.flatten(1) : nil}
-    end
-
-    def self.compile
-      # Use the source directory's design.yml and styles just like the static build.
-      deck = JS.global[:deck].to_s
-      raise Error.new(1, "デモのIDが不正です") unless ID.match?(deck)
-      dir = %w[intro intro-terminal].include?(deck) ? "/app/site/#{deck}" : "/app/examples/#{deck}"
-      FileUtils.mkdir_p(dir)
-      source = File.join(dir, "deck.md")
-      File.write(source, JS.global[:markdown].to_s)
-      JSON.generate(new(source, target: "web").preview(JS.global[:comments].to_s == "true"))
-    rescue Error => e
-      JSON.generate(error: e.message, line: e.line)
-    rescue StandardError => e
-      JSON.generate(error: e.message)
-    end
-  end
 end
+
+require_relative "compiler"

@@ -1,6 +1,3 @@
-import {DefaultRubyVM} from '@ruby/4.0-wasm-wasi/dist/browser';
-import {parseFragment, serialize} from 'parse5';
-import {convert} from '../../tools/html-core.mjs';
 import {matchCode} from '../../tools/diff-core.mjs';
 import {javascriptRanges} from '../../tools/parsers/javascript-core.mjs';
 
@@ -13,61 +10,6 @@ async function unpack(file) {
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')));
 }
 
-async function boot() {
-  const [module, files] = await Promise.all([
-    unpack('ruby.gz').then(r => r.arrayBuffer()).then(bytes => WebAssembly.compile(bytes)),
-    unpack('sources.gz').then(r => r.text())
-  ]);
-  const {vm} = await DefaultRubyVM(module);
-  self.files = files;
-  vm.eval(`
-    require 'js'
-    require 'json'
-    require 'fileutils'
-    JSON.parse(JS.global[:files].to_s).each do |path, content|
-      path = "/app/" + path
-      FileUtils.mkdir_p(File.dirname(path))
-      File.write(path, content)
-    end
-    $LOAD_PATH.unshift('/app/lib')
-    require '/app/site/editor/preview'
-  `);
-  delete self.files;
-  return vm;
-}
-
-// Only Markdown elements and the attributes generated for Uzume are previewable.
-// Filter fragments before combining them with the trusted player template.
-const elements = new Set('p br hr strong em b i del s sup sub a img ul ol li blockquote pre code table thead tbody tfoot tr th td h1 h2 h3 h4 h5 h6'.split(' '));
-function clean(node, attrs) {
-  if (!node.tagName) return;
-  if (!elements.has(node.tagName) || node.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
-    throw Error('デモでは <' + node.tagName + '> は使えません');
-  }
-  node.attrs = node.attrs.filter(({name, value}) => {
-    if (name === 'src' && node.tagName === 'img') {
-      if (!self.assets.includes(value)) throw Error('デモに同梱されていない画像です: ' + value);
-      return true;
-    }
-    if (name === 'class') return node.tagName === 'code' && /^language-[\w+-]+$/.test(value);
-    return ['title','alt','colspan','rowspan'].includes(name) ||
-      (name.startsWith('data-') && Object.hasOwn(attrs, name.slice(5)));
-  });
-  for (const child of node.childNodes) clean(child, {});
-}
-self.convertBlocks = input => {
-  const request = JSON.parse(input);
-  const rows = convert(request);
-  if (request.operation === 'markdown') {
-    for (const row of rows.flat()) {
-      const root = parseFragment(row.html);
-      for (const node of root.childNodes) clean(node, row.attrs);
-      row.html = serialize(root);
-    }
-  }
-  return JSON.stringify(rows);
-};
-
 let parser;
 async function loadParser() {
   const library = './tree-sitter.js';
@@ -76,28 +18,62 @@ async function loadParser() {
   parser = new Parser();
   parser.setLanguage(await Language.load('tree-sitter-javascript.wasm'));
 }
-self.matchBlocks = input => {
-  const pair = JSON.parse(input);
+function match(pair) {
   const [before, after, lang] = pair;
   const nodes = lang === 'javascript' && parser ?
     [javascriptRanges(parser, before), javascriptRanges(parser, after)] : [];
-  return JSON.stringify(matchCode(pair, ...nodes));
-};
+  return matchCode(pair, ...nodes);
+}
+self.matchBlocks = input => JSON.stringify(match(JSON.parse(input)));
+
+let fallback;
+async function compatibility() {
+  if (!fallback) fallback = import('./compatibility.mjs').then(m => m.boot(unpack));
+  return fallback;
+}
+
+async function boot() {
+  const resources = await unpack('resources.gz').then(r => r.json());
+  let run;
+  if (SPINEL_EDITOR) {
+    try {
+      const {spinel} = await import('./spinel.mjs');
+      run = await spinel(await unpack('compiler.gz'));
+    } catch (error) {
+      console.warn('Spinel unavailable', error);
+    }
+  }
+  if (!run) await compatibility();
+  return async data => {
+    if (run) {
+      try {
+        let result = await run(JSON.stringify([data,resources]));
+        if (result.pairs) {
+          if (!parser && result.pairs.some(pair => pair[2] === 'javascript')) await loadParser();
+          result = await run(JSON.stringify([data,resources,result.pairs.map(match)]));
+        }
+        if (!result.compatibility) return result;
+      } catch (error) {
+        console.warn('Spinel preview failed', error);
+      }
+    }
+    if (!parser && /```(?:javascript|js)\b/.test(data.markdown)) await loadParser();
+    return (await compatibility())(data, resources);
+  };
+}
 
 const ready = boot();
 ready.then(() => postMessage({ready:true}), error => postMessage({fatal:error.message}));
 self.onmessage = async ({data}) => {
-  const {request, deck, markdown, comments, assets} = data;
+  const {request} = data;
   try {
-    const vm = await ready;
-    if (!parser && /```(?:javascript|js)\b/.test(markdown)) await loadParser();
-    Object.assign(self, {deck, markdown, comments, assets});
-    const result = JSON.parse(vm.eval('Uzume::EditorPreview.compile').toString());
-    if (result.html?.includes('<pre')) {
+    const compile = await ready;
+    const result = await compile(data);
+    if (result.html?.includes('<pre') && result.code?.length !== 0) {
       const {paint} = await import('./paint.mjs');
       result.html = await paint(result.html, result.design, result.code);
-      delete result.code;
     }
+    delete result.code;
     postMessage({request, ...result});
   } catch (error) {
     postMessage({request, error:error.message});

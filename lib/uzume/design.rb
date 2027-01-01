@@ -32,7 +32,6 @@ module Uzume
     end
 
     def self.settings(paths, deck)
-      config = {"tokens"=>{}}
       sources = paths.filter_map do |dir|
         file = File.join(dir, "design.yml")
         next unless File.file?(file)
@@ -40,7 +39,11 @@ module Uzume
         parsed = Native.convert([["yaml", text]]).first if defined?(Native)
         parsed || Settings.load(text, 1)
       end
-      sources << deck.fetch("design", {})
+      merge(sources + [deck.fetch("design", {})])
+    end
+
+    def self.merge(sources)
+      config = {"tokens"=>{}}
       sources.each do |source|
         unless source.is_a?(Hash) && source.fetch("tokens", {}).is_a?(Hash)
           raise Error.new(1, "design と tokens はマッピングで指定してください")
@@ -64,14 +67,6 @@ module Uzume
         "--#{key}:#{value};"
       end
       "#stage {#{lines.join}}"
-    end
-
-    def self.highlight(frames, config, code = nil)
-      return frames unless frames.any? { |frame| frame.include?("<pre") }
-      output, err, status = Open3.capture3("node", File.join(Uzume.root, "tools/highlight.mjs"),
-        stdin_data: JSON.generate([frames, config, code]))
-      raise Error.new(1, "コードの色分けに失敗しました #{err}") unless status.success?
-      JSON.parse(output)
     end
   end
 end

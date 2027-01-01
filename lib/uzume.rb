@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
+require "open3"
 require_relative "uzume/core"
+require_relative "uzume/html"
 
 # These adapters are only loaded by development Ruby or the compatibility CLI.
 module Uzume

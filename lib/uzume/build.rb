@@ -31,6 +31,11 @@ module Uzume
       @design = Design.settings(directories, @settings)
       paths = directories.flat_map { |dir| Dir[File.join(dir, "layouts/*.html")].sort }
       layouts = Layouts.new(paths, fragments: parser.fragments)
+      assemble(deck, parser, layouts, base_url)
+      @inputs = directories
+    end
+
+    def assemble(deck, parser, layouts, base_url)
       @frames = layouts.render_pages(deck.pages)
       @frame_blocks = layouts.frame_blocks
       @frame_images = layouts.frame_images
@@ -39,13 +44,12 @@ module Uzume
       unless canvas.is_a?(Hash) && canvas.values_at("width","height").compact.all? { |n| n.is_a?(Integer) && n.positive? }
         raise Error.new(1, "canvas の width, height は正の整数にしてください")
       end
-      @manifest = {title: @settings.fetch("title", "Uzume").to_s, target: target,
+      @manifest = {title: @settings.fetch("title", "Uzume").to_s, target: @target,
                    description: @settings.fetch("description", "").to_s,
                    width: canvas["width"] || 1920, height: canvas["height"] || 1080,
                    globals: parser.globals,
                    pages: deck.pages.size, frames: @frames.map(&:first)}
       @manifest[:ogp] = ogp(base_url || @settings["base_url"])
-      @inputs = directories
     end
 
     def directories
