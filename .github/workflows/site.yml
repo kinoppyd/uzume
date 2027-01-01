@@ -25,7 +25,18 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: bin/uzume site
+      - name: Build the Spinel preview compiler
+        run: |
+          sdk=wasi-sdk-35.0-x86_64-linux
+          curl -fsSL --retry 3 "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/$sdk.tar.gz" -o "$RUNNER_TEMP/sdk.tar.gz"
+          echo "92848e3c1e3ba924d88489232ab916af7e7ff143ae9dd5f0e437ee0ba4e88d72  $RUNNER_TEMP/sdk.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/sdk.tar.gz" -C "$RUNNER_TEMP"
+          export WASI_SDK="$RUNNER_TEMP/$sdk"
+          (cd phase0 && sh bootstrap.sh --spinel-only)
+          make -C phase0/tmp/spinel -j4 wasm-rt
+          bundle exec ruby native/build_editor.rb
+      - run: UZUME_REQUIRE_EDITOR_WASM=1 bin/uzume site
+      - run: node --experimental-wasm-exnref test/editor_compiler.mjs
       - run: bundle exec ruby test/site_test.rb
       - uses: actions/upload-pages-artifact@v5
         with:

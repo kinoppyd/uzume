@@ -2,7 +2,9 @@
 # Run from phase0/. No system installation.
 set -eu
 mkdir -p tmp
-npm ci --no-fund --no-audit --ignore-scripts
+if [ "${1:-}" != "--spinel-only" ]; then
+  npm ci --no-fund --no-audit --ignore-scripts
+fi
 if [ -n "${SPINEL:-}" ]; then
   "$SPINEL" --version
   exit 0
