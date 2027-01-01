@@ -4,6 +4,16 @@ require "minitest/autorun"
 require_relative "../lib/uzume"
 
 class HTMLTest < Minitest::Test
+  def test_highlight_metadata_preserves_repetitions_and_reserved_blocks
+    source = "```rb\nputs '<&🍣'\n```\n{: file=\"a.rb\" start=\"3\"}"
+    parser = Uzume::Parser.new("--- {reserve=true}\n#{source}\n+++\n#{source}")
+    deck = parser.parse
+    layouts = Uzume::Layouts.new(Dir["#{Uzume.root}/themes/default/layouts/*.html"], fragments: parser.fragments)
+    frames = layouts.render_pages(deck.pages).map(&:last)
+    assert_equal [2, 2], layouts.frame_code.map(&:size)
+    assert_equal Uzume::Design.highlight(frames, {}), Uzume::Design.highlight(frames, {}, layouts.frame_code)
+  end
+
   def test_shared_markdown_pass_matches_kramdown
     source = <<~'MD'
       **Markdown** で書くと、

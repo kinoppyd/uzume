@@ -1,6 +1,5 @@
 // Only replace the contents of plain fenced code. Retain the exact source
 // text (including line endings) for insertion, copy, and AST motion offsets.
-import {parseFragment} from 'parse5';
 const themes={light:'github-light',dark:'github-dark'};
 const aliases=new Map(Object.entries({
   rb:'ruby', rake:'ruby', gemfile:'ruby', rakefile:'ruby', gemspec:'ruby', ru:'ruby',
@@ -8,7 +7,7 @@ const aliases=new Map(Object.entries({
   yml:'yaml', sh:'bash', console:'shellsession', irb:'ruby', rbs:'ruby', env:'dotenv'
 }));
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-export async function highlight(frames, design, highlighter, bundledLanguages) {
+export async function highlight(frames, design, highlighter, bundledLanguages, codeBlocks) {
   const cache=new Map();
   async function paint(source,attrs,language){
     const file=attrs['data-filename']||attrs['data-file']||'';
@@ -54,7 +53,23 @@ export async function highlight(frames, design, highlighter, bundledLanguages) {
         edits.push([loc.startTag.endOffset-1,loc.endTag.startOffset,extra+'>'+lines]);
       }else for(const child of el.childNodes||[])await visit(child);
     }
-    await visit(parseFragment(frames[i],{sourceCodeLocationInfo:true}));
+    if(codeBlocks?.[i]){
+      // In assembly order, including reserved blocks. Only the shared
+      // Markdown serializer supplies these complete, escaped fragments.
+      let cursor=0;
+      for(const [fragment,source,properties,language] of codeBlocks[i]){
+        const start=frames[i].indexOf(fragment,cursor);
+        if(start<0)throw Error('Missing code fragment');
+        const attrs=Object.fromEntries(Object.entries(properties).map(([key,value])=>['data-'+key,value]));
+        const {lines,extra}=await paint(source,attrs,language);
+        const open=fragment.indexOf('>',fragment.indexOf('<code'));
+        edits.push([start+open,start+fragment.lastIndexOf('</code>'),extra+'>'+lines]);
+        cursor=start+fragment.length;
+      }
+    }else{
+      const {parseFragment}=await import('parse5');
+      await visit(parseFragment(frames[i],{sourceCodeLocationInfo:true}));
+    }
     for(const [a,b,value] of edits.reverse())frames[i]=frames[i].slice(0,a)+value+frames[i].slice(b);
   }
   return frames;

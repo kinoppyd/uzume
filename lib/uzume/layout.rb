@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "dom" unless defined?(Uzume::Native)
+
 module Uzume
   class Layout
     Slot = Data.define(:name, :types, :min, :max)
@@ -61,12 +63,13 @@ module Uzume
   end
 
   class Layouts
-    attr_reader :frame_blocks, :frame_images
+    attr_reader :frame_blocks, :frame_images, :frame_code
 
-    def initialize(paths, fragments: {})
+    def initialize(paths, fragments: {}, texts: nil)
       @fragments = fragments
-      texts = paths.map { |path| File.read(path) }
-      templates = defined?(Native) ? Native.templates(texts) : Array.new(texts.size)
+      texts ||= paths.map { |path| File.read(path) }
+      @engine = defined?(Native) ? Native : UzumeDOM
+      templates = @engine.templates(texts)
       missing = texts.each_index.select { |i| !templates[i] }
       rows = HTML.convert("templates", missing.map { |i| texts[i] })
       missing.each_with_index { |pos, i| templates[pos] = rows.fetch(i) }
@@ -146,6 +149,7 @@ module Uzume
     def assemble(pending)
       @frame_blocks = []
       @frame_images = []
+      @frame_code = Array.new(pending.size)
       templates = {}
       indices = {}
       jobs = []
@@ -186,11 +190,15 @@ module Uzume
       end
       unless jobs.empty?
         data = indices.keys.map do |b|
-          {"id"=>b.id, "type"=>b.type, "line"=>b.line, "html"=>b.html, "image"=>@fragments.dig(b.html, "image")}
+          node = @fragments[b.html]
+          snippet = if node && node["code"]
+                      [b.html, node["code"], node["attrs"], node["language"]]
+                    end
+          {"id"=>b.id, "type"=>b.type, "line"=>b.line, "html"=>b.html, "image"=>node&.dig("image"), "code"=>snippet}
         end
-        output = Native.assemble("templates"=>templates, "blocks"=>data, "frames"=>jobs).each
+        output = @engine.assemble("templates"=>templates, "blocks"=>data, "frames"=>jobs).each
         frames.each_with_index do |frame, index|
-          frame[1], @frame_images[index] = output.next unless frame[1]
+          frame[1], @frame_images[index], @frame_code[index] = output.next unless frame[1]
         end
       end
       frames

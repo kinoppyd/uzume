@@ -66,10 +66,10 @@ module Uzume
       "#stage {#{lines.join}}"
     end
 
-    def self.highlight(frames, config)
+    def self.highlight(frames, config, code = nil)
       return frames unless frames.any? { |frame| frame.include?("<pre") }
       output, err, status = Open3.capture3("node", File.join(Uzume.root, "tools/highlight.mjs"),
-        stdin_data: JSON.generate([frames, config]))
+        stdin_data: JSON.generate([frames, config, code]))
       raise Error.new(1, "コードの色分けに失敗しました #{err}") unless status.success?
       JSON.parse(output)
     end

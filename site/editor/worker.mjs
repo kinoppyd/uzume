@@ -95,7 +95,8 @@ self.onmessage = async ({data}) => {
     const result = JSON.parse(vm.eval('Uzume::EditorPreview.compile').toString());
     if (result.html?.includes('<pre')) {
       const {paint} = await import('./paint.mjs');
-      result.html = await paint(result.html, result.design);
+      result.html = await paint(result.html, result.design, result.code);
+      delete result.code;
     }
     postMessage({request, ...result});
   } catch (error) {

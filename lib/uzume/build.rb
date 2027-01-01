@@ -5,7 +5,7 @@ require "tmpdir"
 
 module Uzume
   class Build
-    attr_reader :files, :manifest, :inputs
+    attr_reader :files, :manifest, :inputs, :frame_code
 
     def initialize(source, target: "presentation", base_url: nil)
       raise Error.new(1, "target は presentation または web です") unless %w[presentation web].include?(target)
@@ -34,6 +34,7 @@ module Uzume
       @frames = layouts.render_pages(deck.pages)
       @frame_blocks = layouts.frame_blocks
       @frame_images = layouts.frame_images
+      @frame_code = layouts.frame_code
       canvas = @settings.fetch("canvas", {})
       unless canvas.is_a?(Hash) && canvas.values_at("width","height").compact.all? { |n| n.is_a?(Integer) && n.positive? }
         raise Error.new(1, "canvas の width, height は正の整数にしてください")
@@ -96,7 +97,7 @@ module Uzume
       data["image"] = @manifest.dig(:ogp, :image)
       data["globals"] = @manifest[:globals].map { |entry| entry.transform_keys(&:to_s) }
       data["design"] = JSON.generate(@design.except("tokens"))
-      highlighted = Design.highlight(@frames.map(&:last), @design)
+      highlighted = Design.highlight(@frames.map(&:last), @design, @frame_code)
       data["frames"] = @frames.map.with_index do |(info, _html), i|
         html = highlighted.fetch(i)
         info.slice(:page, :step, :layout, :margin, :align, :variant, :ratio, :group).transform_keys(&:to_s).merge(

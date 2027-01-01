@@ -3,6 +3,10 @@
 # Strict subset of already canonical HTML. Anything needing the HTML5
 # tokenizer, error recovery or implicit elements uses the HTML5 adapter.
 module UzumeDOM
+  def self.templates(texts)
+    texts.map { |text| template(text) }
+  end
+
   def self.attributes(text)
     attrs = {}
     until text.empty?
@@ -68,12 +72,14 @@ module UzumeDOM
       parts = templates[frame["layout"]]
       html = +""
       images = []
+      code = []
       parts.each_with_index do |part, i|
         if i.even?
           html << part
         else
           frame["slots"][part].each do |item|
             block = blocks[item[0]]
+            code << block["code"] if block["code"]
             images << block["image"] if block["image"]
             html << %(<div class="block #{block["type"]}" data-key="#{block["id"]}" data-line="#{block["line"]}")
             html << ' inert="" aria-hidden="true" style="visibility:hidden"' if item[1]
@@ -81,7 +87,7 @@ module UzumeDOM
           end
         end
       end
-      [html, images]
+      [html, images, code]
     end
   end
 end

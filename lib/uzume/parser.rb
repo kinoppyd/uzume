@@ -90,15 +90,15 @@ module Uzume
       end.uniq
       if defined?(Native)
         parsed = requests.zip(Native.convert(requests)).to_h
-        # Only the native parser certifies a fragment for direct assembly.
-        parsed.each do |(type, _), nodes|
-          next unless type == "markdown" && nodes
-          nodes.each { |node| @fragments[node.fetch("html")] = node }
-        end
       else
         requests.each do |key|
           parsed[key] = UzumeSource.markdown(key.last) if key.first == "markdown"
         end
+      end
+      # Only the shared parser certifies fragments for direct assembly.
+      parsed.each do |(type, _), nodes|
+        next unless type == "markdown" && nodes
+        nodes.each { |node| @fragments[node.fetch("html")] = node }
       end
       missing = requests.select { |key| key.first == "markdown" && !parsed[key] }
       unless missing.empty?

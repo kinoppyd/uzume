@@ -17,7 +17,7 @@ module Uzume
 
   module Design
     # Shiki runs asynchronously after the Ruby pass.
-    def self.highlight(frames, _config)
+    def self.highlight(frames, _config, _code)
       frames
     end
   end
@@ -37,7 +37,8 @@ module Uzume
       directories.each do |dir|
         Dir[File.join(dir, "styles/*.css")].sort.each { |file| css << File.read(file) }
       end
-      {html: render_html, manifest: @manifest, design: @design, css: css.join("\n")}
+      {html: render_html, manifest: @manifest, design: @design, css: css.join("\n"),
+       code: @frame_code.all? ? @frame_code.flatten(1) : nil}
     end
 
     def self.compile

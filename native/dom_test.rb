@@ -3,6 +3,7 @@
 require "tmpdir"
 require_relative "../lib/uzume"
 require_relative "bridge"
+require_relative "corpus"
 
 Uzume::Native.executable = File.expand_path(ARGV.fetch(0, "release/uzume"))
 
@@ -72,6 +73,14 @@ fallback = {
   rich: ["# A\n\n[link][url]\n\n[url]: https://example.org/\n---\n# A", nil]
 }
 Dir.mktmpdir do |root|
+  Corpus.groups.each do |group, paths|
+    paths.each do |path|
+      result = Uzume::Build.new(File.join(Corpus::ROOT, path))
+      abort "Uncertified frame: #{path}" unless result.frame_code.all?
+    end
+    abort "HTML5 adapter during #{group}: #{Uzume::HTML.batches}" unless Uzume::HTML.batches.empty?
+    puts "PASS #{group}: #{paths.size} decks without HTML5 adapter"
+  end
   paths = fast.merge(fallback).to_h do |name, (source, template)|
     dir = File.join(root, name.to_s)
     Dir.mkdir(dir)
@@ -98,6 +107,8 @@ Dir.mktmpdir do |root|
   abort "Expected HTML5 adapter" unless Uzume::HTML.batches.uniq.sort == %w[frames markdown templates]
 
   Uzume.send(:remove_const, :Native)
+  # Keep parse5 as the independent reference for custom and standard layouts.
+  UzumeDOM.define_singleton_method(:templates) { |texts| Array.new(texts.size) }
   abort "Large deck differs" unless large_build.files == Uzume::Build.new(large_path).render.files
   puts "PASS 1,320 complete frames including reserved blocks"
   paths.each do |key, path|

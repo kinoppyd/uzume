@@ -16,8 +16,8 @@ import {highlight} from '../../tools/highlight-core.mjs';
 const highlighter = createHighlighterCore({
   themes:[light, dark], langs:[ruby, javascript, erb, bash, yaml, haml, json, shellsession], engine:createOnigurumaEngine(wasm)
 });
-export async function paint(html, config) {
+export async function paint(html, config, code) {
   const engine = await highlighter;
   const langs = Object.fromEntries(engine.getLoadedLanguages().map(lang => [lang,true]));
-  return (await highlight([html], config, engine, langs))[0];
+  return (await highlight([html], config, engine, langs, [code]))[0];
 }
