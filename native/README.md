@@ -36,7 +36,7 @@ Apple SiliconのMac向けに、CLIを `release/uzume` 1ファイルで持ち運�
 | [Spinelのビルド制御](controller.rb) | CLI引数の解析、原稿・テーマの読み込み、演出設定、アセット検証、Node.js呼び出し、成果物の書き出し、互換処理への切り替え |
 | [共通スキャナー](../lib/uzume/boundaries.rb) | コードフェンス、部品、タイムライン、ページとステップの区切り判定 |
 | [Spinelでコンパイルする計算処理](../lib/uzume/planner.rb) | ステップ状態、置換時のIDと配置先の継承、テンプレート選択、スロット割り当て、タイムラインの対象と分割単位の検証 |
-| [Spinelの原稿解析](source.rb) | Markdownの基本構文からHTML断片を生成、フロントマターと部品のYAMLを解析 |
+| [共通の原稿解析](../lib/uzume/source.rb) | MarkdownからHTML断片を生成、フロントマターと部品のYAMLを解析 |
 | [Spinelのレイアウト組み立て](dom.rb) | テンプレートの構造とスロットの抽出、ブロックの挿入、予約表示、画像参照の収集 |
 | [SpinelのHTML生成](assets.rb) | タイトルとOGP、全フレームと演出データ、操作ボタン、コメント欄、プレビュー用スクリプトを含む最終HTML |
 | [Spinel版WEBrick](webrick.rb)と[開発サーバー](../lib/uzume/preview.rb) | ループバック配信、原稿・CSS・アセットの更新検知、診断、登壇時の固定表示、ライブ接続情報の提供 |
@@ -68,7 +68,7 @@ UZUME_REQUIRE_AOT=1 release/uzume build examples/advanced/deck.md -o tmp/aot-tal
 
 ### 互換CLIからの呼び出し
 
-互換CLIは[ブリッジ](bridge.rb)を通して同じ実行ファイルの内部コマンドを呼び出します。共通のスキャナーと計算処理のRubyファイルは展開用アーカイブから除いています。
+互換CLIは[ブリッジ](bridge.rb)を通して同じ実行ファイルの内部コマンドを呼び出します。共通のスキャナー、原稿解析、計算処理のRubyファイルは互換CLIのライブラリから除いています。ブラウザ内で動くガイドのエディターには共通の原稿解析も収録します。
 
 1. `--internal-boundaries` はフロントマターを除いた原稿を標準入力で受け取り、各行の種類を返します。
 2. `--internal-plan` は[変換処理](../lib/uzume/planning.rb)がまとめた資料全体の構造とテンプレート定義をJSONで受け取ります。原稿本文やHTMLは送りません。状態ごとの要素番号、ID、スロット、テンプレートと選択理由を返します。エラー時は行番号と理由を返します。`assign-ids` は状態計算と検証だけを使います。
@@ -81,9 +81,12 @@ UZUME_REQUIRE_AOT=1 release/uzume build examples/advanced/deck.md -o tmp/aot-tal
 
 ### 解析の切り替え
 
-- Markdownは空行で区切ったATX見出し、1行の段落、単純なハイフンリスト、バッククォート3個のコードフェンス、インラインコード、太字、単純な画像、IDと一部の演出・配置属性の組み合わせを扱います。表、リンク、入れ子や複数行の段落などがあれば、ステップを部品やタイムラインで分けた本文のまとまりを丸ごとKramdownに渡します。参照やリストが途中で分断されることを防ぎます。
+- 開発版・単体版・ガイドのエディターでMarkdown解析を共有します。ATX見出し、複数行の段落、ハイフンリスト、バッククォート3個のコードフェンス、画像、ID、演出・配置属性の組み合わせに対応します。通常の改行を保ち、行末の空白2個、バックスラッシュ、`<br>` は明示的な改行にします。
+- 各行が `> ` で始まる一段の引用、ヘッダーと本文の列数がそろった表を扱います。表では配置指定、空セル、`\|` を使えます。本文とセル内ではインラインコード、強調、単純なリンク、`<kbd>` などの属性なしのタグを扱います。
+- 参照リンク、入れ子のリスト、取り消し線、列数の異なる表などは、ステップを部品やタイムラインで分けた本文のまとまりごとKramdownに渡します。参照やリストが途中で分断されることを防ぎます。
 - YAMLはSpinelの `YAML.safe_load` を使います。文字列キーのマッピング、配列、文字列、範囲内の整数、真偽値、nullを転送します。明示タグ、浮動小数点数、大きな整数、読み込みエラーなどはCRubyの `YAML.safe_load` で処理し、型や診断を維持します。
-- [開発版との比較テスト](source_test.rb)で、4つのサンプル、登壇原稿と特殊文字を含む資料について、実行時にCRuby側のYAML、Kramdown、ERBを追加ロードせずに登壇用・公開用のHTMLとマニフェストが一致することを検査します。従来のパーサーへ渡す入力も比較します。
+- [解析の比較テスト](source_test.rb)は[基準の41原稿](corpus.rb)と追加原稿を別々に集計し、登壇用・公開用のHTMLとマニフェストを比較します。比較元では共通パーサーを無効にしてKramdownを直接使います。未対応の本文、YAMLの型、安全な読み込み、診断位置も確認します。
+- [単体CLIの一括テスト](corpus_test.rb)は各原稿で `UZUME_REQUIRE_AOT=1` を設定して `lint --json` と `build --target presentation` を実行し、開発版と出力を比較します。毎回アセットを展開するため、全件の実行には数分かかります。
 
 ### レイアウトとDOM
 
@@ -114,6 +117,7 @@ bundle exec ruby native/build.rb
 ```sh
 bundle exec ruby native/planner_test.rb
 bundle exec ruby native/source_test.rb
+bundle exec ruby native/corpus_test.rb
 bundle exec ruby native/dom_test.rb
 ruby native/test.rb
 ruby native/server_test.rb
@@ -154,6 +158,7 @@ export UZUME_SIGN_IDENTITY='Developer ID Application: 証明書の表示名 (TEA
 bundle exec ruby native/build.rb
 bundle exec ruby native/planner_test.rb
 bundle exec ruby native/source_test.rb
+bundle exec ruby native/corpus_test.rb
 bundle exec ruby native/dom_test.rb
 ruby native/test.rb
 ruby native/server_test.rb

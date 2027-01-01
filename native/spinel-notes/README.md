@@ -67,7 +67,7 @@ phase0/tmp/spinel/bin/spinel native/spinel-notes/gfm.rb --strict-require \
   -I "$(bundle show rexml)/lib" -o tmp/gfm
 ```
 
-CRubyでは見出しを生成する。SpinelではREXML 3.4.4の `lib/rexml/parsers/baseparser.rb:13` で `Refinements are not supported by AOT compilation` と診断し、コンパイルを停止する。依存gemの書き換えは行わず、[基本構文](../source.rb)を直接処理する。対象外の場合はKramdownに渡す。入れ子の `- 1. x` を単純なリストとして扱った差分はUzume側の判定を修正し、回帰テストに追加した。
+CRubyでは見出しを生成する。SpinelではREXML 3.4.4の `lib/rexml/parsers/baseparser.rb:13` で `Refinements are not supported by AOT compilation` と診断し、コンパイルを停止する。依存gemの書き換えは行わず、[基本構文](../../lib/uzume/source.rb)を直接処理する。対象外の場合はKramdownに渡す。入れ子の `- 1. x` を単純なリストとして扱った差分はUzume側の判定を修正し、回帰テストに追加した。
 
 ### YAMLの大きな整数
 
@@ -84,6 +84,17 @@ tmp/promote
 CRubyと `promote` では `1000000000000000000000` を出力して終了コード0。既定のSpinelでは実行時に `integer overflow parsing "1000000000000000000000" (RangeError)` で終了コード1。[オーバーフローの仕様](https://github.com/matz/spinel/blob/a3b6d01144c6698473e4998a52c2ac44b343a75a/docs/int-overflow.md)に沿った挙動。Uzumeではこの例外を文書単位で捕捉し、同梱CRubyで再解析する。明示タグの `!!binary /w==` もJSONのUTF-8文字列に変換できないためCRuby側に渡す。
 
 [比較テスト](../source_test.rb)は `bundle exec ruby native/source_test.rb release/uzume` で実行する。HTMLのエスケープ、Unicode、プレビュー、コメント欄、拡張スクリプト、OGPを含む出力の比較で新たなSpinelの不具合は確認していない。
+
+### S1のMarkdown拡張で切り分けた差分
+
+2027年1月2日、macOS arm64、Spinel `a3b6d011`、CRuby 4.1.0。隣接する斜体 `*hi**hi*` と、本文が区切り行に見える表は、共通パーサーをCRubyで実行してもSpinelと同じ結果になった。Kramdownとの差はUzume側の構文判定に起因する。両方とも互換処理に戻し、上記の比較テストに追加した。現時点でSpinelへの報告対象はない。
+
+```sh
+bundle exec ruby -r./lib/uzume -e 'p Uzume::Markdown.fallback(["*hi**hi*", "|a|b|\n|---|---|\n|-|-|"])'
+printf '%s' '[["markdown","*hi**hi*"],["markdown","|a|b|\n|---|---|\n|-|-|"]]' | release/uzume --internal-source
+```
+
+Kramdownは1件目を `<em>hi**hi</em>` の単一の強調、2件目を段落として扱う。修正後の内部コマンドの期待値は `[null,null]`。
 
 ## DOM操作とレイアウト組み立て
 

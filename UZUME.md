@@ -341,7 +341,7 @@ macOS arm64向けに [Spinel版CLI](native/README.md) を実装した。配布�
 
 [ステップ・レイアウトの計算処理](lib/uzume/planner.rb)は、追加・置換・削除・リセット、スロットの型と個数、テンプレートの優先順位、タイムラインの対象・分割単位を検査する。計算時には資料全体の構造だけを一度に渡す。[AOT比較テスト](native/planner_test.rb)で、全サンプルに加えて120ページ・1,320ステップの結果とエラー診断を比較した。
 
-[原稿解析](native/source.rb)では一般的な見出し、段落、リスト、コード、強調、部品設定とメタデータをAOT化した。未対応のMarkdownは従来と同じ単位でKramdownに、JSONで型を保てないYAMLやエラーはCRubyの安全な読み込みに戻す。[HTMLテンプレート](runtime/index.html.erb)はパッケージ作成時にRubyへ変換してSpinelでコンパイルする。[比較テスト](native/source_test.rb)で全サンプルの登壇用・公開用出力の一致を検査する。
+[原稿解析](lib/uzume/source.rb)を開発版・単体版・ガイドのエディターで共有する。見出し、複数行の段落、明示的な改行、リスト、引用、表、コード、強調、単純なリンク、演出属性をSpinelで処理できる。部品設定とメタデータもAOT化した。未対応のMarkdownは本文のまとまりごとにKramdownへ渡し、JSONで型を保てないYAMLやエラーはCRubyの安全な読み込みに戻す。[HTMLテンプレート](runtime/index.html.erb)はパッケージ作成時にRubyへ変換してSpinelでコンパイルする。[比較テスト](native/source_test.rb)で登壇用・公開用出力をKramdownと照合し、[厳格モードのテスト](native/corpus_test.rb)で基準の41原稿を同梱CRubyなしで検査・ビルドする。
 
 [レイアウト組み立て](native/dom.rb)ではスロットを抽出し、ブロックと予約表示用の属性を挿入する。演出対象・コード原文・画像参照を引き継ぎ、生成済みHTMLの再解析を省く。HTML5の補正や複雑なマークアップを必要とするフレームは同梱Node.jsの[parse5を使う処理](tools/html.mjs)で組み立てる。Nokogiriは開発環境と配布物の依存から外した。[DOM比較テスト](native/dom_test.rb)で標準・独自レイアウトの出力とエラー診断を検査する。
 
