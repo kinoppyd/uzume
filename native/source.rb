@@ -44,8 +44,10 @@ module UzumeSource
     text.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")
   end
 
-  # Allow only plain text, line breaks, simple strong emphasis and single backtick spans.
-  def self.inline(text)
+  # Only consume complete spans. Delegate ambiguous delimiters and raw HTML
+  # with attributes instead of trying to repair them like an HTML5 parser.
+  def self.inline(text, depth = 0)
+    return nil if depth > 3
     return nil if text.empty? || text.strip != text || text.match?(/\x00|\t|``|\*{3}/)
     output = +""
     rest = text
@@ -57,12 +59,31 @@ module UzumeSource
       elsif rest.start_with?("<br>", "<br/>", "<br />")
         token = rest[/\A<br ?\/?>/]
         output << "<br>"
-      elsif rest.start_with?("**")
-        token = rest[/\A\*\*[^*]+\*\*/]
-        return nil unless token && !token.include?("`") && plain(token[2..-3]) && token[2..-3].strip == token[2..-3]
-        output << "<strong>" << token[2..-3] << "</strong>"
+      elsif rest.start_with?("<")
+        span = rest.match(%r{\A<(kbd|b|i|sub|sup)>([^<>]+)</\1>})
+        return nil unless span && plain(span[2]) && !span[2].match?(/[`*]/)
+        token = span[0]
+        output << token
+      elsif rest.start_with?("[")
+        link = rest.match(%r{\A\[([^\[\]]+)\]\(((?:https?://)?[A-Za-z0-9_./#?=-]+)\)})
+        return nil unless link && !output.end_with?("!")
+        token = link[0]
+        label = inline(link[1], depth + 1)
+        return nil unless label
+        output << %(<a href="#{link[2]}">#{label}</a>)
+      elsif rest.start_with?("*")
+        strong = rest.start_with?("**")
+        token = strong ? rest[/\A\*\*.+?\*\*/] : rest[/\A\*[^*]+\*/]
+        return nil unless token
+        return nil if rest[token.size] == "*"
+        inner = inline(strong ? token[2..-3] : token[1..-2], depth + 1)
+        return nil unless inner
+        output << (strong ? "<strong>#{inner}</strong>" : "<em>#{inner}</em>")
+      elsif rest.start_with?("\\|")
+        token = "\\|"
+        output << "|"
       else
-        token = rest[/\A[^`*<]+/]
+        token = rest[/\A[^`*<\[\\]+/]
         return nil unless token && plain(token)
         output << token
       end
@@ -73,6 +94,66 @@ module UzumeSource
 
   def self.plain(text)
     !text.match?(/[\x00-\x1f&<>\\_~\[\]{}|$"'@#:^=]|--|\.\.\.|\([cCrR]\)|\(tm\)|www\./)
+  end
+
+  def self.paragraph(lines, quote)
+    parts = []
+    lines.each_with_index do |line, index|
+      if quote
+        return nil unless line.start_with?("> ")
+        line = line[2..]
+      end
+      # A continuation may start another block, including a setext heading.
+      return nil if line.match?(/\A(?:[-+]|[0-9]+\. |\* |!\[)/)
+      hard = index + 1 < lines.size && line.end_with?("  ", "\\")
+      line = line.end_with?("\\") ? line[0...-1] : line[0...-2] if hard
+      part = inline(line)
+      return nil unless part
+      parts << (hard ? "#{part}<br>" : part)
+    end
+    body = parts.join("\n")
+    quote ? "\n  <p>#{body}</p>\n" : body
+  end
+
+  # Rectangular tables only. Mixed outer pipes and ragged rows require
+  # Kramdown's column inference and padding rules.
+  def self.table(lines)
+    return nil if lines.size < 3
+    framed = lines.first.start_with?("|")
+    rows = []
+    lines.each_with_index do |line, index|
+      return nil if line.include?("\\\\") || line.match?(/[\x00-\x1f]/)
+      # Kramdown treats additional separator rows as table boundaries.
+      return nil if index != 1 && line.include?("-") && line.match?(/\A[ |:-]+\z/)
+      return nil unless line.start_with?("|") == framed && line.end_with?("|") == framed
+      return nil if line.end_with?("\\|")
+      line = line[1..-2] if framed
+      cells = line.split(/(?<!\\)\|/, -1).map(&:strip)
+      return nil if cells.size < 2 || (!rows.empty? && cells.size != rows.first.size)
+      rows << cells
+    end
+    styles = rows.delete_at(1).map do |rule|
+      return nil unless rule.match?(/\A:?-{3,}:?\z/)
+      align = if rule.start_with?(":")
+                rule.end_with?(":") ? "center" : "left"
+              elsif rule.end_with?(":")
+                "right"
+              end
+      align ? %( style="text-align: #{align}") : ""
+    end
+    body = +"\n  <thead>\n"
+    rows.each_with_index do |row, index|
+      tag = index.zero? ? "th" : "td"
+      body << "  </thead>\n  <tbody>\n" if index == 1
+      body << "    <tr>\n"
+      row.each_with_index do |cell, column|
+        value = cell.empty? ? "&nbsp;" : inline(cell)
+        return nil unless value
+        body << "      <#{tag}#{styles[column]}>#{value}</#{tag}>\n"
+      end
+      body << "    </tr>\n"
+    end
+    body << "  </tbody>\n"
   end
 
   def self.markdown(text)
@@ -133,8 +214,16 @@ module UzumeSource
         body = %(<img src="#{image}" alt="#{match[1]}">)
       else
         return nil if line.match?(/\A(?:[-+]|[0-9]+\. )/)
-        tag = "p"
-        body = inline(line)
+        first = i - 1
+        i += 1 while i < lines.size && !lines[i].empty? && !lines[i].start_with?("{:")
+        content = lines[first...i]
+        if content.size >= 3 && line.include?("|") && content[1].include?("|") && content[1].match?(/\A[ |:-]+\z/)
+          tag = "table"
+          body = table(content)
+        else
+          tag = line.start_with?("> ") ? "blockquote" : "p"
+          body = paragraph(content, tag == "blockquote")
+        end
       end
       return nil unless body
       if i < lines.size && lines[i].start_with?("{:")
@@ -150,7 +239,7 @@ module UzumeSource
           if part.match?(/\A#[a-zA-Z][a-zA-Z0-9_-]*\z/)
             key = "id"
             value = part[1..]
-          elsif part.match?(/\A(enter|exit|slot|match|fit|min-size|irb|irb-lines)="[a-zA-Z0-9_-]+"\z/) ||
+          elsif part.match?(/\A(transition|duration|easing|enter|exit|backward|slot|match|fit|min-size|irb|irb-lines)="[a-zA-Z0-9_-]+"\z/) ||
                 part.match?(/\A(file|filename|caption|title|header|start|numbers|highlight|focus|wrap|decorate|crop|position|width|zoom|copy)="/)
             key, value = part[0...-1].split('="', 2)
           else
@@ -165,11 +254,13 @@ module UzumeSource
       type = case tag
              when "pre" then "code"
              when "ul" then "list"
+             when "blockquote" then "quote"
+             when "table" then "table"
              when "p" then image ? "image" : "text"
              else "heading"
              end
       data = +""
-      %w[enter exit match fit min-size irb irb-lines file filename caption title header start numbers highlight focus wrap decorate crop position width zoom copy].each do |key|
+      %w[transition duration easing enter exit backward match fit min-size irb irb-lines file filename caption title header start numbers highlight focus wrap decorate crop position width zoom copy].each do |key|
         data << %( data-#{key}="#{properties[key]}") if properties[key]
       end
       html = "<#{tag}#{data}>#{body}</#{tag}>".gsub("\u00a0", "&nbsp;")

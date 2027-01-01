@@ -3,7 +3,30 @@
 require "tmpdir"
 require_relative "../lib/uzume"
 require_relative "bridge"
+require_relative "corpus"
 Uzume::Native.executable = File.expand_path(ARGV.fetch(0, "release/uzume"))
+
+module CountSource
+  def convert(requests)
+    results = super
+    if @counts
+      requests.zip(results).each do |(kind, text), result|
+        abort "Unexpected fallback: #{kind} #{text[0, 120].inspect}" unless result
+        @counts[kind] += 1
+      end
+    end
+    results
+  end
+
+  def count
+    @counts = Hash.new(0)
+    yield
+    @counts
+  ensure
+    @counts = nil
+  end
+end
+Uzume::Native.singleton_class.prepend(CountSource)
 
 def render(path, target)
   build = Uzume::Build.new(path, target: target, base_url: "https://example.org/talk/")
@@ -17,12 +40,6 @@ rescue Uzume::Error => e
   [e.line, e.message]
 end
 
-paths = Dir[File.expand_path("../examples/*/deck.md", __dir__)]
-# The full catalogue deliberately includes GFM quotes and a pipe table.
-catalogue = File.expand_path("../examples/layouts/deck.md", __dir__)
-abort "Missing layout catalogue" unless paths.delete(catalogue)
-abort "Missing examples" if paths.empty?
-paths << File.expand_path("../talks/uzume/deck.md", __dir__)
 Dir.mktmpdir do |dir|
   extra = File.join(dir, "deck.md")
   File.write(extra, <<~'DECK')
@@ -38,12 +55,27 @@ Dir.mktmpdir do |dir|
 
     ```ruby
     puts "<>&"
+    +++
     ```
+    +++
+
+    追加<br>
+    **ステップ**
+    {: enter="chars" duration="750"}
   DECK
   File.write(File.join(dir, "animations.js"), "// test")
-  cases = (paths + [extra]).product(%w[presentation web])
   before = $LOADED_FEATURES.dup
-  actual = cases.map { |args| render(*args) }
+  actual = {}
+  Corpus.groups.each do |group, files|
+    paths = files.map { |path| File.join(Corpus::ROOT, path) }
+    %w[presentation web].each do |target|
+      counts = Uzume::Native.count do
+        paths.each { |path| actual[[path, target]] = render(path, target) }
+      end
+      puts "PASS #{group} #{target}: #{paths.size} decks without fallback #{counts}"
+    end
+  end
+  %w[presentation web].each { |target| actual[[extra, target]] = render(extra, target) }
   loaded = ($LOADED_FEATURES - before).grep(%r{/(?:yaml|kramdown|erb)\.rb$})
   abort "Unexpected fallback: #{loaded}" unless loaded.empty?
 
@@ -53,8 +85,33 @@ Dir.mktmpdir do |dir|
   settings, blocks = Uzume::Native.convert(direct)
   abort "Native parser failed" unless [settings, blocks.map { |b| b.values_at("location", "html") }] == expected
 
-  unsupported = ["- 1. nested", "- a\n\n- b", "a\nb", "[a](url)", "> quote", "a | b\n---|---\n1 | 2",
-                 "![img](pic.png \"title\")", "<b>html</b>", "~~~\na\n~~~", "a &amp; b", "*italic*"]
+  supported = [
+    "\n**Markdown** で書くと、\n自動で配置。\n\n次\n",
+    "A<br>\nB<br />\nC  \nD\\\nE",
+    "\nこの行は `+++` で追加。\n{: enter=\"chars\" duration=\"750\"}\n\n",
+    "> 継続は力なり\n> **引用**\n\n出典",
+    "| 左 | 右 | 中央 | 通常 |\n|:---|---:|:---:|---|\n|a\\|b|`a&b`|**太字**||\n|1|2|3|4|",
+    "a | b\n---|---\n1 | 2\n{: #table}",
+    "[**Ruby**](https://example.org/) と **a `b`** と *italic*",
+    "<kbd>Enter</kbd> と <b>html</b>"
+  ]
+  converted = Uzume::Native.convert(supported.map { |s| ["markdown", s] })
+  keys = %w[location type html attrs]
+  fixed = [
+    [2, "text", "<p><strong>Markdown</strong> で書くと、\n自動で配置。</p>"],
+    [1, "text", "<p>A<br>\nB<br>\nC<br>\nD<br>\nE</p>"],
+    [2, "text", %(<p data-duration="750" data-enter="chars">この行は <code>+++</code> で追加。</p>)],
+    [1, "quote", "<blockquote>\n  <p>継続は力なり\n<strong>引用</strong></p>\n</blockquote>"]
+  ]
+  fixed.each_with_index do |expected_block, i|
+    abort "Block #{i}: #{converted[i]}" unless converted[i]&.first&.values_at(*keys.take(3)) == expected_block
+  end
+  abort "Wrong quote boundary" unless converted[3].last.values_at("location", "html") == [4, "<p>出典</p>"]
+
+  unsupported = ["- 1. nested", "- a\n\n- b", "a\n- b", "a\n===", "> > nested", "> a\nlazy",
+                 "*hi**hi*", "|a|b|\n|---|---|\n|-|-|",
+                 "a | b\n---|---\n1 | 2 | 3", "a\n\n[ref][id]\n\n[id]: url", "~~del~~",
+                 "![img](pic.png \"title\")", "<b id='x'>html</b>", "~~~\na\n~~~", "a &amp; b", "***bold***"]
   yaml = ["a: !!binary /w==", "a: &id 1\nb: *id", "a: !ruby/object:Foo {}", "a: [", "a: 2026-01-02",
           "a: 1_000_000_000_000_000_000_000", "a: {on: value}", "a: 1.25"]
   requests = unsupported.map { |s| ["markdown", s] } + yaml.map { |s| ["yaml", s] }
@@ -62,17 +119,26 @@ Dir.mktmpdir do |dir|
   samples = unsupported + yaml.map { |s| "---\n#{s}\n---\n# X" } +
             ["# A\n\n::: irb\nid: [\n:::", "# A\n\n::: irb\nid: 'x'\n:::\n\n> hi"]
   parsed = samples.map { |s| parse(s) }
+  abort "Missing component YAML diagnostic" unless parsed[-2].first == 3 && parsed[-2].last.include?("line 2")
+  require "yaml"
+  scalars = ["a: [true, false, yes, off, null, ~, 'true', '42']", "a: [0x1A, 01, 08, 1_000, 2147483647]",
+             "a: {text: 日本語, nested: [1, null]}"]
+  values = Uzume::Native.convert(scalars.map { |s| ["yaml", s] })
+  scalars.each_with_index do |s, i|
+    abort "YAML type differs: #{s}" unless values[i].eql?(YAML.safe_load(s))
+  end
 
-  mixed = render(catalogue, "presentation")
   # Switch this isolated test process back to the development backend.
   Uzume.send(:remove_const, :Native)
-  abort "Layout catalogue differs" unless mixed == render(catalogue, "presentation")
-  puts "PASS native and fallback assembly of all 23 layouts"
-  cases.each_with_index do |args, i|
-    abort "Output differs: #{args}" unless actual[i] == render(*args)
+  Uzume::Markdown.fallback(supported).each_with_index do |nodes, i|
+    rows = converted[i]&.map { |node| node.slice(*keys) }
+    abort "#{supported[i]}: #{rows.inspect} vs #{nodes.inspect}" unless rows == nodes
+  end
+  actual.each do |args, files|
+    abort "Output differs: #{args}" unless files == render(*args)
   end
   samples.each_with_index do |s, i|
     abort "Fallback differs: #{s}" unless parsed[i] == parse(s)
   end
-  puts "PASS #{cases.size} HTML/manifest comparisons without runtime ERB, YAML or Kramdown; #{samples.size} fallback cases"
+  puts "PASS #{actual.size} HTML/manifest comparisons, #{supported.size} GFM samples and #{samples.size} compatibility cases"
 end

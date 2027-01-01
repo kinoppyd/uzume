@@ -63,8 +63,10 @@ Dir.mktmpdir do |dir|
     abort "Token edits reloaded the document" unless old["content"] == updated["content"]
     File.delete(design)
     abort "Missed design.yml removal" unless state.call["css"] == old["css"]
-    File.write(deck, "> Markdown fallback")
-    abort unless state.call["error"] && get.call("/").include?("Edit!")
+    File.write(deck, "> Quoted\n> line")
+    abort if state.call["error"] || !get.call("/").include?("<blockquote>")
+    File.write(deck, "~~Markdown fallback~~")
+    abort unless state.call["error"] && get.call("/").include?("Quoted")
     File.write(deck, "# Again")
     abort if state.call["error"]
   end
@@ -72,13 +74,13 @@ Dir.mktmpdir do |dir|
 
   serve(exe, dir, "preview", strict: false) do |get|
     state = -> { JSON.parse(get.call("/_preview")) }
-    File.write(deck, "> First")
+    File.write(deck, "~~First~~")
     first = state.call
-    abort first.inspect unless get.call("/").include?("<blockquote>")
-    File.write(deck, "> Next\n+++ remove(missing)")
+    abort first.inspect unless get.call("/").include?("<del>First</del>")
+    File.write(deck, "~~Next~~\n+++ remove(missing)")
     abort unless state.call["error"] && get.call("/").include?("First")
-    File.write(deck, "# Back")
-    abort unless !state.call["error"] && get.call("/").include?("Back")
+    File.write(deck, "> Back")
+    abort unless !state.call["error"] && get.call("/").include?("<p>Back</p>")
   end
   puts "PASS on-demand CRuby during edit, same URL, last good frame and recovery"
 end

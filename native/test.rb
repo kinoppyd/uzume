@@ -95,16 +95,19 @@ Dir.mktmpdir("uzume-native-") do |root|
       end
     end
   end
+  File.write("#{root}/quote.md", "# 引用\n\n> [link](https://example.org/)\n")
+  cli.call("build", "quote.md", "-o", "quote")
+  abort "Missing quote" unless File.read("#{root}/quote/index.html").include?('<a href="https://example.org/">link</a>')
   # Force a real fallback after the assets have been extracted. The original
   # source and options must survive the transfer to the compatibility CLI.
-  File.write("#{root}/rich.md", "# 互換性\n\n> [link](https://example.org/)\n")
+  File.write("#{root}/rich.md", "# 互換性\n\n~~old~~\n")
   args = [exe, "build", "rich.md", "--output", "互換用"]
   _, err, status = Open3.capture3(env.merge("UZUME_REQUIRE_AOT"=>"1"), *args, **options)
   abort "Expected compatibility guard" unless status.exitstatus == 78 && err.include?("UZUME_REQUIRE_AOT")
   abort "Partial output before fallback" if File.exist?("#{root}/互換用")
   env.delete("UZUME_REQUIRE_AOT")
   cli.call(*args.drop(1))
-  abort "Missing fallback output" unless File.read("#{root}/互換用/index.html").include?("<blockquote>")
+  abort "Missing fallback output" unless File.read("#{root}/互換用/index.html").include?("<del>old</del>")
   puts "PASS explicit AOT guard and transparent GFM fallback"
 
   abort "Extraction directory leaked" unless Dir.glob("#{tmp}/uzume.??????").empty?

@@ -28,6 +28,8 @@ end
 slot = '<slot name="body" accepts="*" arity="0..*"></slot>'
 custom = %(<section data-priority="5"><div class="inner">#{slot}</div></section>\n)
 fast = {
+  quote: ["# A\n+++\n> comment\n+++ reset\n# A", nil],
+  link: ["# A\n\n[link](https://example.org/)\n---\n# A", nil],
   reserve: ["--- {reserve=true}\n# A\n+++\nB\n+++\nC", nil],
   columns: [<<~MD, nil],
     --- {layout=columns}
@@ -63,11 +65,11 @@ fast = {
   invalid_size: ["B\n{: min-size=\"0\"}", nil]
 }
 fallback = {
-  mixed: ["# A\n+++\n> comment\n+++ reset\n# A", nil],
+  mixed: ["# A\n+++\n~~comment~~\n+++ reset\n# A", nil],
   template: ["--- {layout=local}\nA", "<section><!-- marker -->#{slot}</section>"],
   missing_custom: ["--- {layout=local}\nA", "<div><img src='unknown'>#{slot}</div>"],
   malformed: ["# A", "<div>#{slot}</div><div></div>"],
-  rich: ["# A\n\n[link](https://example.org/)\n---\n# A", nil]
+  rich: ["# A\n\n[link][url]\n\n[url]: https://example.org/\n---\n# A", nil]
 }
 Dir.mktmpdir do |root|
   paths = fast.merge(fallback).to_h do |name, (source, template)|
