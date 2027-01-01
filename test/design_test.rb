@@ -58,7 +58,10 @@ class DesignTest < Minitest::Test
     assert_equal "footer", result.manifest[:globals].last[:display]
     assert_equal %w[stripe circle steps none], result.manifest[:frames].filter_map { |f| f[:motion]["zoom"] }
     assert result.files.key?("parser.wasm")
-    assert JSON.parse(result.files["prism.json"]).keys.all? { |f| f.start_with?("gems/prism-") }
+    bindings = JSON.parse(result.files["prism.json"])
+    assert_equal 7, bindings.size
+    assert bindings.keys.all? { |f| f.start_with?("gems/prism-") }
+    assert_includes bindings.keys, "gems/prism-2.1.0/lib/prism/serialize.rb"
     refute result.files.key?("irb-gems.json")
     refute result.files["parser.js"].include?("worker environment detected but not enabled")
   end

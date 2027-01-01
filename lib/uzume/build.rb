@@ -149,8 +149,16 @@ module Uzume
       self
     end
 
-    # The debug distribution exposes Prism. Only ship its parser and Ruby
-    # bindings. Evaluation stays in the regular, independent PicoRuby VM.
+    # PicoRuby registers Prism in the VM. parse_lex loads these Ruby bindings
+    # on demand, without the visitors, compilers or IRB bundled for debugging.
+    def self.prism_files(dir)
+      files = JSON.parse(File.read(File.join(dir, "irb-gems.json")))
+      %w[node node_ext parse_result serialize polyfill/byteindex polyfill/warn polyfill/unpack1].to_h do |name|
+        path = "gems/prism-2.1.0/lib/prism/#{name}.rb"
+        [path, files.fetch(path) { raise Error.new(1, "Prismのファイルが見つかりません: #{path}") }]
+      end
+    end
+
     def irb_assets
       dir = File.join(Uzume.root, "node_modules/uzume-prism-vm/dist")
       @files["parser.wasm"] = File.binread(File.join(dir, "picoruby.wasm"))
@@ -158,10 +166,7 @@ module Uzume
       # 4.1.0-debug includes the shared web/worker fetch path, but its
       # generated entry point only admits window. Adapt this pinned loader.
       @files["parser.js"] = loader.sub(/^assert\(!ENVIRONMENT_IS_WORKER, .*$/, "")
-      files = JSON.parse(File.read(File.join(dir, "irb-gems.json")))
-      prism = files.select { |path, _| path.start_with?("gems/prism-2.1.0/lib/") }
-      raise Error.new(1, "Prism 2.1.0 が見つかりません") if prism.empty?
-      @files["prism.json"] = JSON.generate(prism)
+      @files["prism.json"] = JSON.generate(Build.prism_files(dir))
       %w[highlighter.rb assistant.js signatures.json].each do |file|
         @files[file] = File.binread(File.join(@runtime, file))
       end

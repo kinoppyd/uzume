@@ -9,6 +9,7 @@ require "tmpdir"
 require_relative "signing"
 require_relative "assets"
 require_relative "../lib/uzume/site_editor"
+require_relative "../lib/uzume/build"
 
 # Build-time only. Never modify the installed Ruby, gems or Homebrew files.
 class Distribution
@@ -76,7 +77,7 @@ class Distribution
     end
     # Keep only Prism's Ruby files for the editor in the standalone CLI.
     parser_gems = "#{@root}/node_modules/uzume-prism-vm/dist/irb-gems.json"
-    bindings = JSON.parse(File.read(parser_gems)).select { |key,_| key.start_with?("gems/prism-2.1.0/lib/") }
+    bindings = Uzume::Build.prism_files(File.dirname(parser_gems))
     File.write(parser_gems, JSON.generate(bindings))
     # The JavaScript adapter loads the WASM grammar, never a native addon.
     rm_rf("#{@root}/node_modules/tree-sitter-javascript/prebuilds")
