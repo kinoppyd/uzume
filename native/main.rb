@@ -2,6 +2,7 @@
 require "json"
 require "cgi/escape"
 require_relative "../lib/uzume/source"
+require_relative "../lib/uzume/qr"
 require_relative "dom"
 require_relative "prism"
 require "uzume_assets"
@@ -17,7 +18,10 @@ end
 require_relative "controller"
 
 command = ARGV[0]
-if command == "--internal-nodes"
+if command == "--internal-qr"
+  qr = Uzume::QR.new(STDIN.read)
+  STDOUT.write(qr.terminal, "\x00", qr.png)
+elsif command == "--internal-nodes"
   puts JSON.generate(Uzume::Native.nodes(STDIN.read))
 elsif command == "--internal-boundaries"
   print UzumeBoundaries.scan(STDIN.read.lines(chomp: true))

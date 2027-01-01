@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "uri"
+require_relative "qr" unless defined?(Uzume::Native)
 
 module Uzume
   module Live
@@ -55,11 +56,19 @@ module Uzume
         raise Error.new(1, "ルーム設定はJSONオブジェクトです") unless config.is_a?(Hash)
         room = @backend.create(config)
         File.write(@path, room)
-        puts "参加URL  #{@backend.url(room)}"
-        qr = File.join(Uzume.root, "node_modules/qrcode/bin/qrcode")
-        system("node", qr, @backend.url(room), in: File::NULL)
+        url = @backend.url(room)
+        puts "参加URL  #{url}"
+        terminal, png = if defined?(Native)
+                          Native.qr(url)
+                        else
+                          qr = QR.new(url)
+                          [qr.terminal, qr.png]
+                        end
+        print terminal
         FileUtils.mkdir_p("recordings")
-        system("node", qr, "-o", "recordings/#{room}.png", @backend.url(room), in: File::NULL)
+        File.binwrite("recordings/#{room}.png", png)
+      rescue ArgumentError => e
+        raise Error.new(1, e.message)
       end
 
       def connect

@@ -28,6 +28,13 @@ module Uzume
       JSON.parse(out)
     end
 
+    def self.qr(url)
+      out, err, status = Open3.capture3(executable, "--internal-qr", stdin_data: url, binmode: true)
+      terminal, png = out.split("\x00", 2)
+      raise Error.new(1, "QRコードを生成できません #{err}") unless status.success? && png
+      [terminal.force_encoding("UTF-8"), png]
+    end
+
     def self.templates(texts)
       batch("--internal-templates", texts, texts.size)
     end

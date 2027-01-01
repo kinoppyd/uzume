@@ -7,7 +7,6 @@
     "@picoruby/wasm-wasi": "4.0.5",
     "parse5": "7.3.0",
     "playwright-core": "1.66.1",
-    "qrcode": "1.5.4",
     "shiki": "3.22.0",
     "tree-sitter-javascript": "0.25.0",
     "uzume-prism-vm": "npm:@picoruby/wasm-wasi@4.1.0-debug",
@@ -20,6 +19,7 @@
   "devDependencies": {
     "@ruby/4.0-wasm-wasi": "2.11.0",
     "esbuild": "0.25.5",
+    "jsqr": "1.4.0",
     "miniflare": "4.20260730.0",
     "sharp": "0.35.2"
   }

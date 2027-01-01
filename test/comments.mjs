@@ -7,6 +7,13 @@ import assert from 'node:assert/strict';
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
+import jsQR from 'jsqr';
+import sharp from 'sharp';
+
+async function verifyQR(bytes,url){
+  const {data,info}=await sharp(bytes).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  assert.equal(jsQR(data,info.width,info.height)?.data,url);
+}
 const dir=await mkdtemp(join(tmpdir(),'uzume-room-'));
 const key=crypto.randomUUID();
 const mf=local(key);
@@ -20,7 +27,21 @@ try {
   const start=await cli('live','start','--config','config.json');
   const room=start.match(/http:\/\/\S+/)[0];
   const id=room.split('/').pop();
-  assert.ok((await readFile(join(dir,'recordings',id+'.png'))).length>100);
+  assert.match(start,/[▀▄█]/);
+  await verifyQR(await readFile(join(dir,'recordings',id+'.png')),room);
+  for(const n of [0,120,340,1024]){
+    const url='https://example.org/rooms/'+id+'?text='+'a'.repeat(n);
+    const native=!!process.env.UZUME_EXE;
+    const program=native?exe:'ruby';
+    const args=native?['--internal-qr']:['-r./lib/uzume/qr','-e','STDOUT.binmode.write(Uzume::QR.new(STDIN.read).png)'];
+    const child=spawn(program,args,{stdio:['pipe','pipe','inherit']});
+    const chunks=[];
+    child.stdout.on('data',chunk=>chunks.push(chunk));
+    child.stdin.end(url);
+    assert.equal((await once(child,'close'))[0],0);
+    const output=Buffer.concat(chunks);
+    await verifyQR(native?output.subarray(output.indexOf(0)+1):output,url);
+  }
   for (const path of ['/auth','/export','/socket']) assert.equal((await fetch(room+path)).status,403);
   assert.equal((await fetch(base+'/index.html')).status,404);
   const post=async message=>(await fetch(room+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})})).status;
@@ -73,10 +94,11 @@ try {
   const travel=await page.locator('#messages p').evaluate(el=>{
     const animation=el.getAnimations()[0];
     animation.pause();
-    const duration=animation.effect.getTiming().duration;
+    const {duration,delay}=animation.effect.getTiming();
     const slide=document.querySelector('#stage').getBoundingClientRect();
     const positions=[0,.5,1].map(fraction=>{
-      animation.currentTime=duration*fraction;
+      // timeScroll compensates for layout time with a negative CSS delay.
+      animation.currentTime=delay+duration*fraction;
       const box=el.getBoundingClientRect();
       return [box.left,box.right,getComputedStyle(el).visibility];
     });
