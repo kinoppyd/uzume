@@ -323,6 +323,8 @@ uzume export png
 
 ### Phase 4の実装状況
 
+今後の依存削減は[優先度S・AのTODOと実施計画](TODO.md)で管理する。最初にSpinelの原稿解析を拡張し、続いてPicoRubyの実行・解析環境の共通化を検証する。
+
 「4以降」のうち、ライブコメントの投稿・記録・公開時の再生を実装した。[運用手順](live/README.md)、[Cloudflare WorkerとDurable Object](live/worker.mjs)、[CLI](lib/uzume/live.rb)、[登壇・再生ランタイム](runtime/comments.js)、[検証用のコメント](examples/comments/reviewed.json)を参照。
 
 [MiniflareとChromeのテスト](test/comments.mjs)で、匿名投稿、管理権限の分離、連投・NGワード制限、横スクロール、開始時の接続失敗、切断後の自動復帰、JSON取得、編集後のステップ別再生を確認した。会場とCloudflare本番では未検証。登壇中は横スクロールに固定し、公開時はサイドバーを既定とした。単体配布の実装状況は下記を参照。
