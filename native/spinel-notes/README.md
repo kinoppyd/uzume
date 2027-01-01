@@ -201,3 +201,20 @@ tmp/ffi_receiver
 **Upstream report draft — Unqualified ffi_func calls inside module singleton methods fail at runtime**
 
 The attached reproducer prints 4 for LibC.strlen, then raises NoMethodError for strlen inside LibC.length. Please check implicit receiver resolution during FFI lowering. If a constant receiver is required by design, a compile-time diagnostic would help. Include both calls in the regression test.
+
+## 6. 条件式の中の未定義メソッドが多重代入のエラーに見える
+
+2027年1月2日、macOS arm64、Spinel `a3b6d011`、CRuby 4.1.0。[最小再現](conditional_assignment.rb)を実行する。
+
+```sh
+ruby native/spinel-notes/conditional_assignment.rb
+phase0/tmp/spinel/bin/spinel -c native/spinel-notes/conditional_assignment.rb -o tmp/pair.c
+```
+
+CRubyは6行目の `Native.missing` を `NoMethodError` として報告する。Spinelは5行目の `unsupported multiple assignment: node 6 (MultiWriteNode)` で終了コード1。Nativeに `def self.missing; [1, 2]; end` を追加するとコンパイルは成功する。入力自体に誤りがあり、報告候補は診断位置とメッセージの改善に限る。最新版では未確認。
+
+Uzumeでは互換CLIだけが定義する `Native.qr` を単体版のサーバーからも読み込んでいた。ルーム作成を互換CLI用の [live.rb](../../lib/uzume/live.rb) に移した。
+
+**Upstream report draft — Report the unresolved call in a conditional RHS of multiple assignment**
+
+The compiler refuses the MultiWriteNode instead of pointing to Native.missing inside its conditional value. In src/codegen_stmt.c the special diagnostic for an unknown call checks a direct CallNode. Consider checking a failing branch before reporting an unsupported assignment. Test this against a defined method returning a pair as a control.
