@@ -22,6 +22,12 @@ module Uzume
       batch("--internal-source", requests, requests.size)
     end
 
+    def self.nodes(source)
+      out, err, status = Open3.capture3(executable, "--internal-nodes", stdin_data: source)
+      raise Error.new(1, "Prismの解析に失敗しました #{err}") unless status.success?
+      JSON.parse(out)
+    end
+
     def self.templates(texts)
       batch("--internal-templates", texts, texts.size)
     end

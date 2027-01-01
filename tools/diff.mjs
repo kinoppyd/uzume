@@ -4,7 +4,6 @@ import {matchCode} from './diff-core.mjs';
 
 // Language adapters return half-open UTF-16 ranges or null on syntax errors.
 const parsers=new Map([
-  ['ruby',()=>import('./parsers/ruby.mjs')],
   ['javascript',()=>import('./parsers/javascript.mjs')]
 ]);
 async function plan(pair) {

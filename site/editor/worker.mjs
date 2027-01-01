@@ -77,10 +77,10 @@ async function loadParser() {
   parser.setLanguage(await Language.load('tree-sitter-javascript.wasm'));
 }
 self.matchBlocks = input => {
-  const [pair, ranges] = JSON.parse(input);
+  const pair = JSON.parse(input);
   const [before, after, lang] = pair;
   const nodes = lang === 'javascript' && parser ?
-    [javascriptRanges(parser, before), javascriptRanges(parser, after)] : ranges || [];
+    [javascriptRanges(parser, before), javascriptRanges(parser, after)] : [];
   return JSON.stringify(matchCode(pair, ...nodes));
 };
 

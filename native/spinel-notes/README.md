@@ -186,3 +186,18 @@ ruby "$root/native/spinel-notes/dir_patterns.rb"
 **Upstream report draft — Dir[] incorrectly rejects three positional glob patterns**
 
 On a3b6d011, compiling `Dir["*", "*", "*"]` emits an unconditional ArgumentError with an expected arity of 1..2. CRuby accepts all three patterns and concatenates their matches, including duplicates. Two patterns reach sp_dir_glob_multi. Please check whether the positional argument guard for Dir.glob also runs for a call originating from Dir.[] before the multi-pattern path is reached.
+
+## 5. ffi_func を宣言したモジュール内でレシーバーを省くと NoMethodError
+
+2027年1月2日、macOS arm64、Spinel `a3b6d011`。libprismの関数を呼び出す際に発見し、標準Cライブラリの `strlen` だけで[再現](ffi_receiver.rb)した。
+
+```sh
+phase0/tmp/spinel/bin/spinel native/spinel-notes/ffi_receiver.rb -o tmp/ffi_receiver
+tmp/ffi_receiver
+```
+
+明示呼び出しの結果は `4`。同じモジュールの特異メソッドからの裸の呼び出しは `undefined method 'strlen' for module LibC (NoMethodError)` で終了コード1。通常のモジュールメソッド同様に両方とも `4` を期待する。FFIの静的解決で明示指定が必須という仕様であれば、コンパイル時の診断改善を提案する。Uzumeでは[呼び出し元](../prism.rb)で `Native.uzume_nodes` と明示した。最新版での再現は未確認。
+
+**Upstream report draft — Unqualified ffi_func calls inside module singleton methods fail at runtime**
+
+The attached reproducer prints 4 for LibC.strlen, then raises NoMethodError for strlen inside LibC.length. Please check implicit receiver resolution during FFI lowering. If a constant receiver is required by design, a compile-time diagnostic would help. Include both calls in the regression test.

@@ -3,6 +3,7 @@ require "json"
 require "cgi/escape"
 require_relative "../lib/uzume/source"
 require_relative "dom"
+require_relative "prism"
 require "uzume_assets"
 require_relative "../lib/uzume/boundaries"
 require_relative "../lib/uzume/planner"
@@ -16,7 +17,9 @@ end
 require_relative "controller"
 
 command = ARGV[0]
-if command == "--internal-boundaries"
+if command == "--internal-nodes"
+  puts JSON.generate(Uzume::Native.nodes(STDIN.read))
+elsif command == "--internal-boundaries"
   print UzumeBoundaries.scan(STDIN.read.lines(chomp: true))
 elsif command == "--internal-source"
   puts JSON.generate(UzumeSource.convert(JSON.parse(STDIN.read)))

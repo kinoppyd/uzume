@@ -23,30 +23,8 @@ module Uzume
   end
 
   module Motion
-    def self.ranges(source)
-      require "prism"
-      tree = Prism.parse(source)
-      return nil unless tree.success?
-      nodes = []
-      stack = [tree.value]
-      until stack.empty?
-        node = stack.pop
-        kind = node.class.name.split("::").last
-        if /^(Call|Def|If|Unless|Case|While|Until|Array|Hash|Block|Lambda|Return|Yield|String|InterpolatedString|.*VariableWrite|ConstantWrite)Node$/.match?(kind)
-          loc = node.location
-          nodes << {kind: kind, start: loc.start_code_units_offset(Encoding::UTF_16LE),
-                    end: loc.end_code_units_offset(Encoding::UTF_16LE)}
-        end
-        stack.concat(node.compact_child_nodes.reverse)
-      end
-      nodes
-    end
-
-    def self.diff(pairs)
-      pairs.map do |before, after, lang|
-        ranges = [ranges(before), ranges(after)] if lang == "ruby"
-        JSON.parse(JS.global.matchBlocks(JSON.generate([[before, after, lang], ranges])).to_s)
-      end
+    def self.external_diff(pairs)
+      pairs.map { |pair| JSON.parse(JS.global.matchBlocks(JSON.generate(pair)).to_s) }
     end
   end
 

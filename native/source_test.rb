@@ -96,6 +96,10 @@ Dir.mktmpdir do |dir|
     "<kbd>Enter</kbd> と <b>html</b>"
   ]
   converted = Uzume::Native.convert(supported.map { |s| ["markdown", s] })
+  ruby_sources = ["puts '🍣'\n日本語.strip", "x = [1, 2].map { |n| n + 1 }", "x = ("]
+  ruby_sources.each do |source|
+    abort "libprism differs: #{source}" unless Uzume::Native.nodes(source) == Uzume::CodeDiff.ruby_nodes(source)
+  end
   keys = %w[location type html attrs]
   fixed = [
     [2, "text", "<p><strong>Markdown</strong> で書くと、\n自動で配置。</p>"],

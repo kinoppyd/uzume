@@ -5,7 +5,6 @@
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/m-plus-1": "5.3.2",
     "@picoruby/wasm-wasi": "4.0.5",
-    "@ruby/prism": "2.3.0",
     "parse5": "7.3.0",
     "playwright-core": "1.66.1",
     "qrcode": "1.5.4",

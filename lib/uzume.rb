@@ -10,6 +10,25 @@ module Uzume
     ROOT
   end
 
+  module CodeDiff
+    def self.ruby_nodes(source)
+      require "prism"
+      tree = Prism.parse(source)
+      return nil unless tree.success?
+      nodes = []
+      stack = [tree.value]
+      until stack.empty?
+        node = stack.pop
+        kind = node.class.name.split("::").last
+        if /^(Call|Def|If|Unless|Case|While|Until|Array|Hash|Block|Lambda|Return|Yield|String|InterpolatedString|.*VariableWrite|ConstantWrite)Node$/.match?(kind)
+          nodes << [kind, node.location.start_offset, node.location.end_offset]
+        end
+        stack.concat(node.compact_child_nodes.reverse)
+      end
+      nodes
+    end
+  end
+
   class Markdown
     def self.fallback(texts)
       HTML.convert("markdown", texts.map { |text| kramdown(text) })

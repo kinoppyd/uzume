@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require_relative "code_diff"
 
 module Uzume
   module Motion
@@ -119,6 +120,14 @@ module Uzume
     end
 
     def self.diff(pairs)
+      other = pairs.reject { |pair| pair.last == "ruby" }
+      plans = other.empty? ? [] : external_diff(other)
+      pairs.map do |before, after, lang|
+        lang == "ruby" ? CodeDiff.match(before, after) : plans.shift
+      end
+    end
+
+    def self.external_diff(pairs)
       result, err, status = Open3.capture3("node", File.join(Uzume.root,"tools/diff.mjs"),
                                           stdin_data: JSON.generate(pairs))
       raise Error.new(1, "コード差分を生成できません: #{err.lines.last}") unless status.success?

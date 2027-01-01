@@ -16,6 +16,7 @@ class Distribution
   include FileUtils
   ROOT = File.expand_path("..", __dir__)
   SPINEL = File.expand_path(ENV.fetch("SPINEL", "phase0/tmp/spinel/bin/spinel"))
+  SPINEL_ROOT = File.expand_path("../..", File.realpath(SPINEL))
   CONFIG = RbConfig::CONFIG
 
   def initialize(work)
@@ -63,6 +64,7 @@ class Distribution
     copy(node, "#{@exe}/node")
     copy(File.expand_path("../../LICENSE", node), "#{@root}/licenses/Node-LICENSE")
     copy(File.expand_path("../../LICENSE", File.realpath(SPINEL)), "#{@root}/licenses/Spinel-LICENSE")
+    copy("#{SPINEL_ROOT}/vendor/prism/LICENSE.md", "#{@root}/licenses/Prism-LICENSE.md")
     Bundler.with_unbundled_env do
       %w[COPYING LEGAL].each do |name|
         notice, status = Open3.capture2(File.join(CONFIG["bindir"], "ri"), "-T", "ruby:#{name}")
@@ -164,7 +166,9 @@ class Distribution
       run("cc","-c","payload.s","-o","payload.o")
       run("cc","-Wall","-O2", %Q(-DRUBY_STDLIB="lib/ruby/#{CONFIG.fetch('ruby_version')}"),
           %Q(-DRUBY_ARCH="#{CONFIG.fetch('arch')}"),"-c","#{ROOT}/native/launcher.c","-o","launcher.o")
-      run(SPINEL,"#{ROOT}/native/main.rb",*NativeAssets.prepare(@work,ROOT),"--strict-require","--link","launcher.o","--link","payload.o","-o","uzume")
+      run("cc", "-O2", "-I#{SPINEL_ROOT}/vendor/prism/include", "-c", "#{ROOT}/native/prism.c", "-o", "prism.o")
+      run(SPINEL,"#{ROOT}/native/main.rb",*NativeAssets.prepare(@work,ROOT),"--strict-require",
+          "--link","launcher.o","--link","payload.o","--link","prism.o","--link","#{SPINEL_ROOT}/build/libprism.a","-o","uzume")
       @signing.sign(File.expand_path("uzume"))
       mkdir_p(File.dirname(output))
       mv("uzume",output)
