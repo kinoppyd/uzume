@@ -37,18 +37,20 @@ Apple SiliconのMac向けに、CLIを `release/uzume` 1ファイルで持ち運�
 | [共通スキャナー](../lib/uzume/boundaries.rb) | コードフェンス、部品、タイムライン、ページとステップの区切り判定 |
 | [Spinelでコンパイルする計算処理](../lib/uzume/planner.rb) | ステップ状態、置換時のIDと配置先の継承、テンプレート選択、スロット割り当て、タイムラインの対象と分割単位の検証 |
 | [共通の原稿解析](../lib/uzume/source.rb) | MarkdownからHTML断片を生成、フロントマターと部品のYAMLを解析 |
-| [Spinelのレイアウト組み立て](dom.rb) | テンプレートの構造とスロットの抽出、ブロックの挿入、予約表示、画像参照の収集 |
+| [Spinelのレイアウト組み立て](../lib/uzume/dom.rb) | テンプレートの構造とスロットの抽出、ブロックの挿入、予約表示、画像参照の収集 |
+| [libprism連携](prism.c)と[コード差分](../lib/uzume/code_diff.rb) | Rubyの式の位置を取得し、ブラウザで使うUTF-16の位置に変換 |
+| [QRコード生成](../lib/uzume/qr.rb) | ライブ参加URLから端末表示とPNGを生成 |
 | [SpinelのHTML生成](assets.rb) | タイトルとOGP、全フレームと演出データ、操作ボタン、コメント欄、プレビュー用スクリプトを含む最終HTML |
 | [Spinel版WEBrick](webrick.rb)と[開発サーバー](../lib/uzume/preview.rb) | ループバック配信、原稿・CSS・アセットの更新検知、診断、登壇時の固定表示、ライブ接続情報の提供 |
 | [macOS用アダプター](launcher.c) | 埋め込みアーカイブの展開、引数を維持した同梱Rubyへの移行 |
 | [同梱CRuby](boot.rb) | 未対応の原稿やオプションの互換処理、編集中の互換描画、ライブのルーム管理 |
-| 同梱Node.js | Shikiによるコードの色分け、parse5によるHTML5解析、PrismとTree-sitterのWASM解析、Playwright、QR生成、登壇用のコメント認証リクエスト |
+| 同梱Node.js | Shikiによるコードの色分け、parse5によるHTML5解析、Tree-sitterによるJavaScript解析、Playwright、登壇用のコメント認証リクエスト |
 
 引数なし、`help`、`--help`、`-h`、`new DIR` はSpinelで処理します。ヘルプは開発版CLIからビルド時に生成し、原稿はSpinelの `--embed-file` で実行ファイルに格納します。既存のディレクトリには上書きしません。オプション付きの新規作成には従来のCLIを使います。
 
 ### ビルドの実行経路
 
-`build`、`export`、`lint`、`layouts`、`assign-ids` は[開発版と共通の処理](../lib/uzume/commands.rb)をSpinelで実行します。対応範囲内では各処理をプロセス内で直接呼び出し、CRubyの展開・起動も内部コマンドへのJSON転送も行いません。コード差分やブラウザ操作には同梱Node.jsを使います。
+`build`、`export`、`lint`、`layouts`、`assign-ids` は[開発版と共通の処理](../lib/uzume/commands.rb)をSpinelで実行します。対応範囲内では各処理をプロセス内で直接呼び出し、CRubyの展開・起動も内部コマンドへのJSON転送も行いません。JavaScriptのコード差分やブラウザ操作には同梱Node.jsを使います。
 
 未対応のMarkdown・YAMLが見つかると、出力の書き込み前に元の引数を保持したまま互換CLIでコマンドを最初から実行します。原稿の検証エラーはそのまま報告します。`live start/export/close` は引き続き同梱CRubyを使います。
 
@@ -76,6 +78,8 @@ UZUME_REQUIRE_AOT=1 release/uzume build examples/advanced/deck.md -o tmp/aot-tal
 4. `--internal-templates` は全レイアウトを一括で読み取り、ルート属性・スロット定義と、静的なHTMLとスロット名を交互に並べた配列を返します。
 5. `--internal-assemble` はテンプレート、重複を除いたブロック、各スロットの参照番号と表示状態をまとめて受け取ります。フレームごとのHTMLと画像の参照先を返します。
 6. `--internal-html` は全フレームのHTML断片と表示設定から `index.html` を生成します。[共通テンプレート](../runtime/index.html.erb)をパッケージ作成時に `ERB#src` でRubyメソッドの本体に変換します。配布版の実行時はERBと `binding` を使いません。
+7. `--internal-nodes` はRubyのソースを受け取り、libprismで取得したノード情報をJSONで返します。
+8. `--internal-qr` は参加URLを受け取り、端末表示とPNGをNUL区切りで返します。
 
 これらの内部コマンドは再展開を行いません。入出力はCLIの公開仕様には含めません。
 
@@ -90,7 +94,7 @@ UZUME_REQUIRE_AOT=1 release/uzume build examples/advanced/deck.md -o tmp/aot-tal
 
 ### レイアウトとDOM
 
-[標準の23レイアウト](../examples/layouts/README.md)、互換用の `title` と、同じ書式の独自レイアウトをSpinelで処理します。コンテナは `section`、`article`、`div`、`aside`、`header`、`footer`、`main` に対応し、空の `<slot ...></slot>` にブロックを挿入します。タグの対応、二重引用符で囲った属性などを[解析処理](dom.rb)で確認します。コメント、固定テキスト、複雑な属性、HTML5による補正を要する構造には同梱Node.jsの[parse5](../tools/html.mjs)を使います。本文に未対応の要素がある場合も対象のフレームをまとめて渡します。HTML5の解析だけでCRubyを起動することはありません。
+[標準の23レイアウト](../examples/layouts/README.md)、互換用の `title` と、同じ書式の独自レイアウトをSpinelで処理します。コンテナは `section`、`article`、`div`、`aside`、`header`、`footer`、`main` に対応し、空の `<slot ...></slot>` にブロックを挿入します。タグの対応、二重引用符で囲った属性などを[解析処理](../lib/uzume/dom.rb)で確認します。コメント、固定テキスト、複雑な属性、HTML5による補正を要する構造には同梱Node.jsの[parse5](../tools/html.mjs)を使います。本文に未対応の要素がある場合も対象のフレームをまとめて渡します。HTML5の解析だけでCRubyを起動することはありません。
 
 演出の対象には表示中の要素だけを渡し、コード差分には原文と指定言語を使います。画像の存在確認には予約表示で隠した画像も含めます。開発版と互換CLIもKramdownの出力を同じHTML5処理に渡します。Nokogiriは配布物にも含めていません。
 
@@ -106,11 +110,29 @@ CLI全体のAOT化は未完了です。[Spinelの制約と再現手順](spinel-n
 bundle install
 npm ci --ignore-scripts
 # Phase 0でSpinelを用意していない場合に実行
-(cd phase0 && sh bootstrap.sh)
+(cd phase0 && sh bootstrap.sh --spinel-only)
 bundle exec ruby native/build.rb
 ```
 
 `SPINEL` で別のビルドツリーの `bin/spinel` を指定できます。[パッケージ作成処理](build.rb)は一時領域で実行時依存を集め、複製したライブラリの参照先を相対化し、ローカル署名します。元のRubyやHomebrew環境は変更しません。ライブラリ読み込みの検査後にアーカイブをMach-Oへリンクします。初期設定の出力先は `release/uzume` です。
+
+### ガイドの編集にSpinel WASMを使う
+
+単体CLIのビルドではSpinelの `vendor/prism` と `build/libprism.a` を使います。ガイドの編集にもSpinelを使う場合は、さらにWASI SDK 35を展開し、`WASI_SDK` にそのディレクトリの絶対パスを設定します。上記の依存を用意したら、リポジトリのルートで次を実行します。
+
+```sh
+make -C phase0/tmp/spinel -j4 wasm-rt
+bundle exec ruby native/build_editor.rb
+UZUME_REQUIRE_EDITOR_WASM=1 bin/uzume site
+node --experimental-wasm-exnref test/editor_compiler.mjs
+UZUME_REQUIRE_EDITOR_WASM=1 node test/site.mjs
+# 単体CLIにも同梱する場合（macOS arm64）
+UZUME_REQUIRE_EDITOR_WASM=1 bundle exec ruby native/build.rb
+```
+
+[ビルドスクリプト](build_editor.rb)が `tmp/editor/compiler.wasm` と入力ファイルのハッシュを生成します。ソースを変更したら再生成してください。未生成時やハッシュが一致しないときは、通常のローカルビルドではCRuby WASM版を使い、[Pagesのビルド](../.github/workflows/site.yml)と同じ `UZUME_REQUIRE_EDITOR_WASM=1` を指定するとエラーにします。
+
+Spinel版では通常の編集に共通の解析・レイアウト処理を使います。未対応のGFMやYAML、WASMの例外処理が使えないブラウザのために、[互換処理](../site/editor/compatibility.mjs)とCRuby WASMも配布し、必要時に読み込みます。[検証結果](../TODO.md)に転送量と互換処理の範囲を記録しています。
 
 ## 検証する
 
