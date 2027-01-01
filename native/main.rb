@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 require "json"
 require "cgi/escape"
-require_relative "source"
+require_relative "../lib/uzume/source"
 require_relative "dom"
 require "uzume_assets"
 require_relative "../lib/uzume/boundaries"

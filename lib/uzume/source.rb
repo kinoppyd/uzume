@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
-require "yaml"
-
 # Each request covers a complete Markdown document as seen by Kramdown,
-# or one YAML document. nil delegates that whole document to CRuby.
+# or one YAML document. nil delegates that whole document to the reference
+# parser. Development Ruby uses the Markdown pass and Psych directly.
 module UzumeSource
   def self.convert(requests)
     requests.map do |request|
@@ -32,6 +31,7 @@ module UzumeSource
   end
 
   def self.mapping(text)
+    require "yaml"
     # Explicit tags can produce binary strings that JSON cannot represent.
     return nil if text.match?(/(?:\A|[\s\[{},:])!/)
     value = YAML.safe_load(text)

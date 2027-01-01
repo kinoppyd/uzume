@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "boundaries" unless defined?(Uzume::Native)
+require_relative "source" unless defined?(Uzume::Native)
 
 module Uzume
   class Markdown
@@ -93,6 +94,10 @@ module Uzume
         parsed.each do |(type, _), nodes|
           next unless type == "markdown" && nodes
           nodes.each { |node| @fragments[node.fetch("html")] = node }
+        end
+      else
+        requests.each do |key|
+          parsed[key] = UzumeSource.markdown(key.last) if key.first == "markdown"
         end
       end
       missing = requests.select { |key| key.first == "markdown" && !parsed[key] }

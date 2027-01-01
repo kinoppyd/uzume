@@ -134,7 +134,7 @@ class Distribution
 
   def package(output)
     # Production calls the compiled passes. Do not ship interpreted copies.
-    %w[boundaries planner].each { |pass| rm(File.join(@lib, "uzume", "#{pass}.rb")) }
+    %w[boundaries planner source].each { |pass| rm(File.join(@lib, "uzume", "#{pass}.rb")) }
     rm(File.join(@root, "runtime/index.html.erb"))
     # Keep the original relative paths for the relocated executables. The
     # compatibility archive overlays the same private tree only on demand.

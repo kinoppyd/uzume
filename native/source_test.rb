@@ -128,8 +128,10 @@ Dir.mktmpdir do |dir|
     abort "YAML type differs: #{s}" unless values[i].eql?(YAML.safe_load(s))
   end
 
-  # Switch this isolated test process back to the development backend.
+  # Force the independent Kramdown reference even for documents now
+  # supported by the shared parser in development Ruby.
   Uzume.send(:remove_const, :Native)
+  UzumeSource.define_singleton_method(:markdown) { |_text| nil }
   Uzume::Markdown.fallback(supported).each_with_index do |nodes, i|
     rows = converted[i]&.map { |node| node.slice(*keys) }
     abort "#{supported[i]}: #{rows.inspect} vs #{nodes.inspect}" unless rows == nodes

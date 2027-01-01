@@ -4,6 +4,33 @@ require "minitest/autorun"
 require_relative "../lib/uzume"
 
 class HTMLTest < Minitest::Test
+  def test_shared_markdown_pass_matches_kramdown
+    source = <<~'MD'
+      **Markdown** で書くと、
+      自動で配置。<br>
+      次の行
+      {: #intro enter="chars" duration="750"}
+
+      > [**Ruby**](https://example.org/) と <kbd>Enter</kbd>
+
+      | 左 | 中 | 右 |
+      |:---|:---:|---:|
+      |a\|b|`a&b`|12|
+    MD
+    nodes = UzumeSource.markdown(source)
+    assert_equal %w[text quote table], nodes.map { |n| n.fetch("type") }
+    assert_equal Uzume::Markdown.fallback([source]).first,
+                 nodes.map { |n| n.slice("location", "type", "html", "attrs") }
+  end
+
+  def test_reference_links_fall_back_as_a_whole_document
+    source = "前文\n次の行\n\n[参照][id]\n\n[id]: https://example.org/"
+    assert_nil UzumeSource.markdown(source)
+    blocks = Uzume::Parser.new(source).parse.pages.first.steps.first.blocks
+    assert_equal [1, 4], blocks.map(&:line)
+    assert_equal '<p><a href="https://example.org/">参照</a></p>', blocks.last.html
+  end
+
   def test_html5_blocks_preserve_entities_and_attributes
     blocks = Uzume::Markdown.blocks(<<~'MD', 7)
       [A & B](https://example.org/)
